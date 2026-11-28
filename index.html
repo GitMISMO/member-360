@@ -11408,12 +11408,12 @@ async function deskPeoplePush(done,tk){
   /* every company in Member 360 (members, prospects, IIF lenders, former members), so the desk's list has them all (Jonna, Nov 24, 2026) */
   const L=ORGS.filter(o=>!ov(o).mergedInto&&String(o.name||"").trim());L.forEach(o=>{try{applyContacts(o);}catch(e){}});
   const by=a=>a.sort((x,y)=>x.n.localeCompare(y.n)),core=o=>o.life==="Active"||o.life==="Prospect";
-  let cos=by(L.map(o=>one(o,true)));
-  if(JSON.stringify(cos,null,2).length>880000)cos=by(L.map(o=>one(o,false)));/* stays under what the relay saves in one piece */
-  if(JSON.stringify(cos,null,2).length>880000)cos=by(L.map(o=>{const x=one(o,false);if(!core(o))x.p=[];return x;}));/* measured as the relay stores it (indented), which is what has to stay under 1 MB: the Nov 24 list was 650 KB packed but 1.1 MB stored, so the desk could not read it (Jonna, Nov 28, 2026) */if(JSON.stringify(cos,null,2).length>880000)cos=by(L.filter(core).map(o=>one(o,false)));
-  const body={companies:cos,applied:done},sig=JSON.stringify(body);if(sig===DCU_SIG)return;
+  let cos=by(L.map(o=>one(o,true)));let packed=false;
+  /* laid out (indented) the way the relay stores it, the full list passes the relay's 1 MB (the Nov 24 list was 650 KB packed but 1.1 MB stored, so the desk could not read it), so then it goes as one packed line the desk unpacks, and every company stays listed (Jonna, Nov 28, 2026) */
+  if(JSON.stringify(cos,null,2).length>880000){packed=true;const sz=()=>JSON.stringify(JSON.stringify(cos)).length;if(sz()>880000)cos=by(L.map(o=>one(o,false)));if(sz()>880000)cos=by(L.map(o=>{const x=one(o,false);if(!core(o))x.p=[];return x;}));}
+  const body=packed?{companiesPacked:JSON.stringify(cos),applied:done}:{companies:cos,applied:done},sig=JSON.stringify(body);if(sig===DCU_SIG)return;
   const H={Authorization:"Bearer "+tk};let sha;
-  try{const r=await fetch(DESK_R+"people",{headers:H,cache:"no-store"});if(r.ok){const j=await r.json();sha=j&&j.sha;const old=(j&&j.data)||{};if(JSON.stringify({companies:old.companies,applied:old.applied})===sig){DCU_SIG=sig;return;}}}catch(e){}
+  try{const r=await fetch(DESK_R+"people",{headers:H,cache:"no-store"});if(r.ok){const j=await r.json();sha=j&&j.sha;const old=(j&&j.data)||{};if(JSON.stringify(packed?{companiesPacked:old.companiesPacked,applied:old.applied}:{companies:old.companies,applied:old.applied})===sig){DCU_SIG=sig;return;}}}catch(e){}
   const r=await fetch(DESK_R+"people",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({content:Object.assign({writtenAt:new Date().toISOString(),writtenBy:myName()||""},body),sha:sha||undefined})});
   if(r.ok)DCU_SIG=sig;}
 {let tries=0;const go=()=>{if(ORGS.length&&db&&canWrite!==false&&typeof APT!=="undefined"&&APT){const run=()=>deskContactSync().catch(e=>console.error("desk contacts",e));run();setInterval(()=>{if(document.visibilityState!=="hidden")run();},5*60000);}else if(++tries<40)setTimeout(go,5000);};setTimeout(go,45000);}
