@@ -1,5 +1,5 @@
 {
- "live": "20261126-2250",
+ "live": "20261128-1618",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -609,6 +609,13 @@
    "savedAt": "2026-11-26T22:50:54Z",
    "by": "jycritchley",
    "how": "published from the test copy: Masthead matches the other MISMO tools (CN-053)"
+  },
+  {
+   "version": "20261128-1618",
+   "sha256": "28901dd568acd0f03667e7aa10e6740c75a59542303783214b1a36b5e5d9f813",
+   "savedAt": "2026-11-28T16:18:11Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Audit fixes: desk people list, outbox archiving, renewal quotes, retired tracker check"
   }
  ],
  "history": [
@@ -1213,6 +1220,13 @@
    "action": "publish",
    "version": "20261126-2250",
    "replaced": "20261125-1852"
+  },
+  {
+   "at": "2026-11-28T16:18:11Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261128-1618",
+   "replaced": "20261126-2250"
   }
  ]
 }
