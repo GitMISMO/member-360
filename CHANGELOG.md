@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-11-28
+
+- Membership application on a phone (apply/): an app-style version on phone-size screens. A step header stays at the top (progress ring, step name, five tappable step segments, and a menu with every step plus Save a Copy and Resume), a Back and Continue bar stays at the bottom (Review Application, then a green Submit Application), steps slide in and can be swiped, membership levels are swipeable cards with the price up front and All Benefits, each contact shows All Set or what is left, fields bring up the right keyboard and never zoom, and confetti greets a finished application. Desktop is unchanged, and the same form sends the application.
+
 ## 2026-11-26
 
 - Masthead matches the other MISMO tools (Change Notice CN-053, approved by Jonna): the navy bar, the logo box, the divider and the name are now exactly Certification Management's, so the MISMO logo sits in the same spot in every tool. The left menu, the record panel and sticky filters line up to the new 68px bar (55px on a phone). The older December hat is gone; the shared December hat replaces it.
