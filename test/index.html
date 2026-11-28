@@ -12302,7 +12302,8 @@ function xfOf(id,o){const X=XF[id];if(!X.d)return [];
   if(!X.ix||X.ixOrgs!==ORGS||X.ixN!==ORGS.length){X.ixOrgs=ORGS;X.ixN=ORGS.length;
     X.ix=xfMatch(X.d.companies,id==="spf"?c=>[c.name].concat(Array.isArray(c.aka)?c.aka:[],c.key?[c.key]:[]):c=>[c.name]);}
   return X.ix[o.k]||[];}
-function xfAge(X){const t=X.d&&Date.parse(X.d.updated||"");return t?(Date.now()-t)/3600000:null;}
+/* a list that is rewritten only when something changes says when it was last checked in `checked` (CN-079, Jonna, Nov 28, 2026), so a quiet stretch with no changes is not mistaken for a late list */
+function xfAge(X){const t=X.d&&Date.parse(X.d.checked||X.d.updated||"");return t?(Date.now()-t)/3600000:null;}
 function xfWhen(s){const t=Date.parse(s||"");if(!t)return "";const d=new Date(t);return fmt(ymd(d))+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});}
 /* the quiet lines: not read yet, no access, couldn't read, nothing on record */
 function xfQuiet(id,box,none){const X=XF[id];
@@ -12357,10 +12358,10 @@ if(typeof hlExtra==="function"){const _hx=hlExtra;hlExtra=async function(rows){a
   [["spf","sponsorship-feed","Sponsorship Portal Sponsorships","Each company's sponsorships and sponsorship prospects, read from the Sponsorship Portal (read only) for the Sponsorship section","1.5 days"],
    ["cmsc","cms-certifications","CMS Certification Activity","Each company's certification applications and certifications, read from the CMS (read only) for the Certifications section","2 days"]].forEach(([id,key,name,what,lim])=>{
     const X=XF[id],a=xfAge(X),late=a!=null&&a>X.lateH;
-    rows.push({grp:"feeds",key,name,what,when:(X.d&&X.d.updated)||X.at,every:"Each open, then every 30 minutes; late when the list is over "+lim+" old",
+    rows.push({grp:"feeds",key,name,what,when:(X.d&&(X.d.checked||X.d.updated))||X.at,every:"Each open, then every 30 minutes; late when the list is over "+lim+" old",
       level:X.ok===false?"warn":X.d?(late?"warn":"ok"):"info",
       note:X.ok===false?(X.no?X.err+". Check People & Access in the relay"+(id==="cmsc"?" (and that the relay key cms-member-360 is added)":""):"Couldn't read: "+X.err):
-        X.d?(late?"Late: the list was made "+xfWhen(X.d.updated):"Read "+(X.d.companies||[]).length+" compan"+((X.d.companies||[]).length===1?"y":"ies")+"; list made "+xfWhen(X.d.updated)):"Not read yet on this screen"});});};}
+        X.d?(late?"Late: the list was last checked "+xfWhen(X.d.checked||X.d.updated):"Read "+(X.d.companies||[]).length+" compan"+((X.d.companies||[]).length===1?"y":"ies")+"; list made "+xfWhen(X.d.updated)):"Not read yet on this screen"});});};}
 /* System Health row for MISMO Media's website downloads (CN-021) */
 if(typeof hlExtra==="function"){const _hw=hlExtra;hlExtra=async function(rows){await _hw.apply(this,arguments);
   const S=WPDL_ST,t=Date.parse(S.updated||""),a=t?(Date.now()-t)/3600000:null,late=a!=null&&a>36;
