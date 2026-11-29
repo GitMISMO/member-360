@@ -1,4 +1,4 @@
-// Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026). Run from this folder:
+// Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026; MyMISMO touchpoints, CN-107, Nov 28, 2026). Run from this folder:
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
 // Opens the page in a headless browser with a pretend sign-in and a pretend save relay holding two made-up
@@ -29,7 +29,25 @@ const DATA = JSON.stringify({ meta: { source: 'made-up test data', asOf: '2026-1
   orgs: [org('tst-alpha', '900001', 'Alpha Test Lending', 'Active', 'Corporate'), org('tst-beta', '900002', 'Beta Test Bank', 'Prospect', '')] });
 const STORE = { orgsdata: { chunked: { ver: 'vtest', n: 1 } }, 'orgsdata--vtest-0': { s: DATA } };
 
+/* MyMISMO touchpoints (CN-107): one already logged on Alpha with a picture, and one waiting in the tester's tray.
+   All made up; the picture is a tiny blank JPEG. */
+const JPEG = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
+const MMX = { summit: 'test-summit-2026', id: 'tpA00001', reg: '', name: 'Pat Example', title: 'VP', company: 'Alpha Test Lending', rate: 'Hot',
+  note: 'Wants to hear about the workgroups.', email: 'pat@tst-alpha.example', at: Date.parse('2026-11-20T15:00:00Z'), by: 'tester@example.org', byName: 'Test Person', pic: true };
+const MMY = Object.assign({}, MMX, { id: 'tpB00002', name: 'Sam Nobody', company: 'Unknown Test Co', email: 'sam@unknown-test.example', pic: false, rate: '' });
+STORE.touchpoints = { docs: { 'touchpoints/mm-test-summit-2026-tpA00001': { org: 'tst-alpha', date: '2026-11-20', type: 'Event Conversation', topic: 'Renewal',
+  contact: 'pat@tst-alpha.example', sentiment: 'Neutral', summary: 'Met Pat Example, VP, Alpha Test Lending, at Test Summit 2026 (logged in MyMISMO). Rated Hot. Wants to hear about the workgroups.',
+  by: 'Test Person <tester@example.org>', byName: 'Test Person', at: '2026-11-20T15:00:00.000Z', via: 'mymismo', src: 'mymismo', mm: MMX } } };
+STORE['engage-mymismo'] = { doc: { at: '2026-11-28T12:00:00.000Z', rows: {
+  'test-summit-2026:tpA00001': { s: MMX.summit, id: MMX.id, st: 'logged', k: 'tst-alpha', sig: 'x', pic: true, by: MMX.by, at: MMX.at },
+  'test-summit-2026:tpB00002': { s: MMY.summit, id: MMY.id, st: 'need', sig: 'y', pic: false, by: MMY.by, at: MMY.at, x: MMY } },
+  last: { at: '2026-11-28T12:00:00.000Z', read: 2, need: 1 } } };
+const MM_ROUTES = {
+  '/mymismo/scan/touchpoints': () => ({ items: [MMX, MMY], summits: [MMX.summit] }),
+  '/mymismo/scan/touchpic': () => ({ s: JPEG }) };
+
 let BACK = null;
+const HITS = {};
 async function backJs() {
   if (BACK !== null) return BACK;
   if (process.env.MISMO_BACK) BACK = fs.readFileSync(process.env.MISMO_BACK, 'utf8');
@@ -51,6 +69,8 @@ async function open(browser) {
       const name = decodeURIComponent(u.split(RELAY)[1].split('?')[0]);
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(STORE[name] ? { data: STORE[name], sha: 's0' } : { data: null }) });
     }
+    const mm = u.includes('lambda-url') && Object.keys(MM_ROUTES).find(k => u.split('?')[0].endsWith(k));
+    if (mm) { HITS[mm] = (HITS[mm] || 0) + 1; return r.fulfill({ contentType: 'application/json', body: JSON.stringify(MM_ROUTES[mm]()) }); }
     if (u.includes('lambda-url')) return r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"NO_ACCESS"}' });
     if (u.startsWith('http://m360.test')) return r.fulfill({ status: 404, body: '' });
     return r.abort();
@@ -125,6 +145,33 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     await back(); st = await state();
     expect(!st.dialog && st.tab === 'members', 'Back should close the pop-up and stay on Members and Prospects: ' + JSON.stringify(st));
 
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+  });
+
+  /* 2. MyMISMO touchpoints (CN-107): the tray on Home, the picture on the touchpoint, full size in the right rail */
+  await check('MyMISMO touchpoints: tray, picture thumbnail and right rail', async () => {
+    const s = await open(browser), P = s.page;
+    await P.waitForFunction(() => !!document.querySelector('.mmt-tray .m360-ti'), null, { timeout: 15000 }).catch(() => {});
+    const tray = await P.evaluate(() => { const t = document.querySelector('.mmt-tray'); return t ? t.textContent : ''; });
+    expect(/1 MyMISMO touchpoint needs a company/.test(tray) && /Sam Nobody/.test(tray), 'the tester\'s tray should show the unmatched MyMISMO touchpoint: ' + JSON.stringify(tray));
+    expect(!/Pat Example/.test(tray), 'a matched touchpoint should not be in the tray');
+    await P.click('.hq nav button[data-hq="members"]'); await P.waitForTimeout(1200);
+    await P.click('#v-members .rowbtn[data-k="tst-alpha"]'); await P.waitForTimeout(1500);
+    await P.waitForFunction(() => !!document.querySelector('#m360-pane .mmt-hi'), null, { timeout: 15000 }).catch(() => {});
+    const hi = await P.evaluate(() => { const x = document.querySelector('#m360-pane .mmt-hi'); return x ? x.textContent : ''; });
+    expect(/From MyMISMO at Test Summit 2026, logged by Test Person/.test(hi), 'the touchpoint should say it came from MyMISMO: ' + JSON.stringify(hi));
+    await P.waitForFunction(() => !!document.querySelector('#m360-pane .mmt-thumb.on img[src^="data:image/jpeg"]'), null, { timeout: 15000 }).catch(() => {});
+    expect(await P.$('#m360-pane .mmt-thumb.on img[src^="data:image/jpeg"]'), 'the picture thumbnail did not load');
+    const tab = await P.evaluate(() => { const p = document.querySelector('#m360-pane .mmt-thumb.on').closest('.p360-panel'); return p ? p.dataset.tab : ''; });
+    if (tab) { await P.click('#m360-pane .p360-tab[data-tab="' + tab + '"]'); await P.waitForTimeout(800); }
+    await P.evaluate(() => document.querySelector('#m360-pane .mmt-thumb.on').scrollIntoView());
+    await P.click('#m360-pane .mmt-thumb.on'); await P.waitForTimeout(600);
+    expect(await P.$('.mmt-rail img[src^="data:image/jpeg"]'), 'the picture did not open full size in the right rail');
+    await P.evaluate(() => history.back()); await P.waitForTimeout(1200);
+    const st = await P.evaluate(() => ({ rail: !!document.querySelector('.mmt-rail'), pane: document.body.classList.contains('paneon') }));
+    expect(!st.rail && st.pane, 'Back should close the picture first and leave the record open: ' + JSON.stringify(st));
+    expect(HITS['/mymismo/scan/touchpoints'] >= 1, 'MyMISMO\'s touchpoints were not read');
     expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
     await P.close();
   });
