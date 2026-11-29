@@ -1,5 +1,5 @@
 {
- "live": "20261128-1653",
+ "live": "20261129-0033",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -630,6 +630,13 @@
    "savedAt": "2026-11-28T16:53:53Z",
    "by": "jycritchley",
    "how": "published from the test copy: Aptify fixes to the desk; CMS feed judged by checked time"
+  },
+  {
+   "version": "20261129-0033",
+   "sha256": "ccb4c3e658dae95b28baa3ff90383bd628ca6546e0cd415b5b5a88174d553b9f",
+   "savedAt": "2026-11-29T00:33:08Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Touchpoints from MyMISMO with pictures (CN-107)"
   }
  ],
  "history": [
@@ -1255,6 +1262,13 @@
    "action": "publish",
    "version": "20261128-1653",
    "replaced": "20261128-1629"
+  },
+  {
+   "at": "2026-11-29T00:33:08Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261129-0033",
+   "replaced": "20261128-1653"
   }
  ]
 }
