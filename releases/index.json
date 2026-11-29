@@ -1,5 +1,5 @@
 {
- "live": "20261129-0033",
+ "live": "20261129-2112",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -637,6 +637,13 @@
    "savedAt": "2026-11-29T00:33:08Z",
    "by": "jycritchley",
    "how": "published from the test copy: Touchpoints from MyMISMO with pictures (CN-107)"
+  },
+  {
+   "version": "20261129-2112",
+   "sha256": "b065bedc2e820984c77ee1a2b48a9b47fd5985dac32296c1d5e66ca752936c27",
+   "savedAt": "2026-11-29T21:12:17Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: 360 mailbox address is now 360@mismo.org"
   }
  ],
  "history": [
@@ -1269,6 +1276,13 @@
    "action": "publish",
    "version": "20261129-0033",
    "replaced": "20261128-1653"
+  },
+  {
+   "at": "2026-11-29T21:12:17Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261129-2112",
+   "replaced": "20261129-0033"
   }
  ]
 }
