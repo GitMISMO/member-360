@@ -316,12 +316,32 @@ problem not again for 3 days. Gray dots are feeds that only change when somethin
 | Failed Emails, Last 7 Days | Batches Power Automate couldn't send, real and test counted apart |
 | Wednesday New IIF Members Email | Kelly's weekly email |
 | Failed Saves, Last 7 Days | Changes someone made that didn't save |
+| Save Relay Hourly Limit | Warning (no email) when this browser met GitHub's hourly limit on the save relay in the last hour (CN-117, CN-120) |
 | Storage | The biggest data file against the relay's 1 MB limit; whole files only, not numbered parts |
 | Daily Check on GitHub | The morning check ran, with its restore-point result |
 | This Page | The version stamp |
 | Rule Checks | 21+ automatic checks that the rules above hold, such as start dates, IIF tiers, the IIF amount from Shared Rules, champion levels, senders, level prices, duplicate Company IDs and broken merges |
 
 When you add an incoming connection, add a row here so a failed hand-off shows up on its own.
+
+Every Problem (red) or Warning (yellow) line also says **What fixes it**: `HL_FIX` maps a row key to the fix
+(`hlFixHtml`; a row can also carry its own `fix`), and any `feed-` row without one points to Help › Connections. Add
+a fix line when you add a row.
+
+**Background problems never pop up (CN-120, approved by Jonna, Nov 30, 2026).** Nothing on the pages people work in
+(toasts, banners, section notes, the left menu) may report something the person didn't just do: a Power Automate flow
+off, failing or late; another system's list that couldn't be read or is late; a GitHub job; the save relay or GitHub's
+hourly limit; storage; a check that runs on its own. Those go on System Health as a row (with since when and what fixes
+it), and Jonna hears about failed GitHub jobs and flow runs from the Failure Watcher. System Health and its count in
+the left menu show only for Jonna (`hlIsAdmin`). Messages about the person's own action stay, calm and without naming
+flows, jobs or feeds: the relay door says "Your change is kept and will save shortly", "You seem to be offline...",
+"Sign in again to finish saving" or "That change didn't go through, so it's back the way it was" (the technical reason
+goes to the console and to Failed Saves); email cards say "going out shortly", "still waiting to go out" or "didn't go
+out". A list that can't be read shows "Nothing to show here right now" in its section (`xfQuiet`), and the weekly
+Aptify email loads without a pop-up (`aptImport` with `via` "weekly email ..."). What was moved: the Settings
+"payments are N weekdays behind" banner and the left menu's "weekdays behind" note (now only System Health's MISMO
+Money Payments), the email cards' "waiting on Power Automate ... tell Jonna" and flow error text, the Sponsorship,
+CMS and MISMO Media "can't read" / "late" notes, and "the member database is full".
 
 **Checks wait for every source (CN-031, approved by Jonna, Nov 25, 2026).** Check Now and the automatic check
 (`hlCheck`, wrapped by `hlWaitSources`) first wait until the opening screen's "Loading every source so the numbers you
