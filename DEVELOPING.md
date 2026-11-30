@@ -193,7 +193,7 @@ mirrors it as of Nov 8, 2026; **if they disagree, the map wins.**
 | Members, prospects and staff (email) | Playbook, Targeted List, mention, report and System Health alert emails, from each sender's own mailbox (Send As) | `member-360/data/outbox` → flow **Member 360 - Send Emails** (on Jonna's account) → `data/outbox-sent` | Within minutes |
 | Membership team (email, through the same flow) | MISMO Money's Square set-up emails (step `mm-square`) and Member 360's new member set-ups | `data/outbox` | When sent |
 | Membership Desk | To-dos: Square and new member set-ups, IIF lenders to turn on, Payment in Process | `membership-desk/data/todos` (Member 360 writes) | Whenever Member 360 is open |
-| Membership Desk | Each member's and prospect's current contacts and roles, for the desk's Contact Updates form, and what happened to each contact update | `membership-desk/data/people` (Member 360 writes; only when something changed) | When Member 360 opens and every 5 minutes while it stays open |
+| Membership Desk | Each member's and prospect's current contacts and roles, for the desk's Contact Updates form, and what happened to each contact update | `membership-desk/data/people` (Member 360 writes; only when something changed). Saved in pieces (CN-125): `people-0` … `people-(n-1)`, each `{ver, i, n, companiesPacked}` and at most 400 KB as the relay stores it, written first, then `people` last as `{pieces:{ver, n, companies}, applied, writtenAt, writtenBy, sig}` with the same new `ver`; pieces numbered n or above left by a longer list are written empty. Every company keeps every contact and title (`deskSplit` and `deskPeoplePush` in the page; the desk's reference splitter is `membership-desk/tests/pieces.js` in GitMISMO.github.io) | When Member 360 opens and every 5 minutes while it stays open |
 | Membership Desk | The MISMO Cases sheet of the weekly workbook (the Desk reads it itself) | Desk reads `member-360/data/aptifypull` and the workbook | First Desk admin visit after the Monday email |
 | Email flow and Membership Desk | **Shared Rules**: who can send, the IIF amount that makes a lender a member when there's no deal, the start-date cutoff day, champion levels | `data/settings.json`, `settings/main` → `shared` | Each flow run; each time the Desk opens |
 | MISMO Media | New member logos, for the New Member Welcome section and a LinkedIn post request | `member-360/data/mm-newmembers`, logos under `member-360/file/` | MISMO Media reads on open |
@@ -317,7 +317,7 @@ problem not again for 3 days. Gray dots are feeds that only change when somethin
 | Wednesday New IIF Members Email | Kelly's weekly email |
 | Failed Saves, Last 7 Days | Changes someone made that didn't save |
 | Save Relay Hourly Limit | Warning (no email) when this browser met GitHub's hourly limit on the save relay in the last hour (CN-117, CN-120) |
-| Storage | The biggest data file against the relay's 1 MB limit; whole files only, not numbered parts |
+| Storage | The biggest data file against the relay's 1 MB limit; whole files only, not numbered parts, except the Membership Desk's people list, whose pieces (`people-0` …) are each measured too (CN-125) |
 | Daily Check on GitHub | The morning check ran, with its restore-point result |
 | This Page | The version stamp |
 | Rule Checks | 21+ automatic checks that the rules above hold, such as start dates, IIF tiers, the IIF amount from Shared Rules, champion levels, senders, level prices, duplicate Company IDs and broken merges |

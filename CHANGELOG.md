@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-11-30
 
+- The Membership Desk's people list is now saved in pieces of at most 400 KB (Change Notice CN-125, from CN-124, approved by Jonna), so it never reaches the save relay's 1 MB as Aptify data grows. Every company keeps every contact and title (the old trimming is gone), and System Health › Storage measures each piece.
 - Background problems now show on System Health instead of pop-ups (Change Notice CN-120, approved by Jonna). Gone from the pages people work in: the "payments are N weekdays behind" banner in Settings and the amber "weekdays behind" note under Payments updated in the left menu; "waiting on Power Automate ... tell Jonna" and the flow's error text on email cards (now "going out shortly", "still waiting to go out" or "didn't go out"); "Couldn't read" / "doesn't have access" / "This list is late" notes in the Sponsorship, Certifications and Website Downloads sections; the "Aptify files loaded" pop-up when the weekly Aptify email loads by itself; and "the member database is full". Save messages are calmer and no longer name GitHub or the save relay. System Health (Jonna only) has a new Save Relay Hourly Limit line, and every Problem or Warning line now says what fixes it.
 
 ## 2026-11-29
