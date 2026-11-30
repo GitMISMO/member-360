@@ -11497,19 +11497,43 @@ async function deskContactSync(){if(!db||canWrite===false||!ORGS.length)return;l
     try{await saveOv(o.k,pt);done[it.id]=mark;n++;}catch(e){console.error("desk contact update",o.name,e);}}
   if(n){try{if(typeof rebuildOrgs==="function")rebuildOrgs();}catch(e){}}
   try{await deskPeoplePush(done,tk);}catch(e){console.error("desk people",e);}}
+/* The desk's people list in pieces (CN-125, from CN-124, approved by Jonna, Nov 30, 2026). The one-file list neared the relay's 1 MB
+   (795 KB on Nov 30, 1.1 MB as Aptify data loaded), so it is saved as people-0 … people-(n-1), each {ver,i,n,companiesPacked} and no
+   more than 400 KB as the relay stores it (indented), then data/people last as {pieces:{ver,n,companies},applied,writtenAt,writtenBy},
+   all with the same new ver, so the desk never joins two saves. Pieces numbered n or above left by an earlier, longer save are then
+   written empty. Every company keeps every contact and title; the old 880 KB trimming is gone. deskSplit follows the desk's reference
+   splitter (GitMISMO.github.io membership-desk/tests/pieces.js). */
+const DESK_PIECE_MAX=400*1024,deskBytes=s=>new TextEncoder().encode(s).length;
+function deskSplit(cos,ver,limit){limit=limit||DESK_PIECE_MAX;const groups=[];let cur=[],size=0;const head=120;
+  for(const c of cos){const one=deskBytes(JSON.stringify(JSON.stringify(c)))-1;if(one+head>limit)throw new Error("one company alone is bigger than a piece: "+(c.n||c.k));
+    if(cur.length&&size+one+head>limit){groups.push(cur);cur=[];size=0;}cur.push(c);size+=one;}
+  if(cur.length||!groups.length)groups.push(cur);const n=groups.length;
+  const pieces=groups.map((g,i)=>({ver,i,n,companiesPacked:JSON.stringify(g)}));
+  pieces.forEach((p,i)=>{const s=deskBytes(JSON.stringify(p,null,2));if(s>limit)throw new Error("people piece "+i+" is "+s+" bytes");});
+  if(n>50)throw new Error("people list needs "+n+" pieces, more than the desk reads");return {pieces,n};}
 async function deskPeoplePush(done,tk){
-  const one=(o,withTitle)=>({k:o.k,n:o.name||"",cid:String(o.cid||""),m:o.life==="Active"?1:0,l:o.life||"",p:(o.people||[]).filter(p=>p.name||p.email).map(p=>[p._key,p.name||"",withTitle?(p.title||""):"",p.email||"",(p.roles||[]).join(",")])});
+  const one=o=>({k:o.k,n:o.name||"",cid:String(o.cid||""),m:o.life==="Active"?1:0,l:o.life||"",p:(o.people||[]).filter(p=>p.name||p.email).map(p=>[p._key,p.name||"",p.title||"",p.email||"",(p.roles||[]).join(",")])});
   /* every company in Member 360 (members, prospects, IIF lenders, former members), so the desk's list has them all (Jonna, Nov 24, 2026) */
   const L=ORGS.filter(o=>!ov(o).mergedInto&&String(o.name||"").trim());L.forEach(o=>{try{applyContacts(o);}catch(e){}});
-  const by=a=>a.sort((x,y)=>x.n.localeCompare(y.n)),core=o=>o.life==="Active"||o.life==="Prospect";
-  let cos=by(L.map(o=>one(o,true)));let packed=false;
-  /* laid out (indented) the way the relay stores it, the full list passes the relay's 1 MB (the Nov 24 list was 650 KB packed but 1.1 MB stored, so the desk could not read it), so then it goes as one packed line the desk unpacks, and every company stays listed (Jonna, Nov 28, 2026) */
-  if(JSON.stringify(cos,null,2).length>880000){packed=true;const sz=()=>JSON.stringify(JSON.stringify(cos)).length;if(sz()>880000)cos=by(L.map(o=>one(o,false)));if(sz()>880000)cos=by(L.map(o=>{const x=one(o,false);if(!core(o))x.p=[];return x;}));}
-  const body=packed?{companiesPacked:JSON.stringify(cos),applied:done}:{companies:cos,applied:done},sig=JSON.stringify(body);if(sig===DCU_SIG)return;
-  const H={Authorization:"Bearer "+tk};let sha;
-  try{const r=await fetch(DESK_R+"people",{headers:H,cache:"no-store"});if(r.ok){const j=await r.json();sha=j&&j.sha;const old=(j&&j.data)||{};if(JSON.stringify(packed?{companiesPacked:old.companiesPacked,applied:old.applied}:{companies:old.companies,applied:old.applied})===sig){DCU_SIG=sig;return;}}}catch(e){}
-  const r=await fetch(DESK_R+"people",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({content:Object.assign({writtenAt:new Date().toISOString(),writtenBy:myName()||""},body),sha:sha||undefined})});
-  if(r.ok)DCU_SIG=sig;}
+  const cos=L.map(one).sort((x,y)=>x.n.localeCompare(y.n));
+  const sig=JSON.stringify({companies:cos,applied:done});if(sig===DCU_SIG)return;
+  let hash="";try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(sig));hash=Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,"0")).join("");}catch(e){}
+  const H={Authorization:"Bearer "+tk};
+  const read=async name=>{try{const r=await fetch(DESK_R+name,{headers:H,cache:"no-store"});if(!r.ok)return null;const j=await r.json();return {sha:j&&j.sha,data:(j&&j.data)||{}};}catch(e){return null;}};
+  const put=async(name,content,sha)=>{const r=await fetch(DESK_R+name,{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({content,sha:sha||undefined})});
+    if(!r.ok)throw new Error("desk "+name+": HTTP "+r.status);};
+  const old=await read("people"),od=(old&&old.data)||{};
+  /* unchanged since the last save (the head keeps a fingerprint of the list), so nothing is written */
+  if(hash&&od.pieces&&od.sig===hash){DCU_SIG=sig;return;}
+  const ver=new Date().toISOString().replace(/\D/g,"").slice(0,14)+"-"+Math.random().toString(36).slice(2,7);
+  const {pieces,n}=deskSplit(cos,ver);
+  for(let i=0;i<n;i++){const o=await read("people-"+i);await put("people-"+i,pieces[i],o&&o.sha);}
+  await put("people",{pieces:{ver,n,companies:cos.length},applied:done,writtenAt:new Date().toISOString(),writtenBy:myName()||"",sig:hash},old&&old.sha);
+  DCU_SIG=sig;
+  /* pieces an earlier, longer list left behind are written empty (the desk only reads 0 … n-1, so this is tidying, not safety) */
+  const was=Math.min(50,Math.max(+((od.pieces||{}).n)||0,n+1));
+  for(let i=n;i<was+1&&i<50;i++){const o=await read("people-"+i);if(!o)break;const x=o.data||{};if(x.companiesPacked==="[]"&&!x.companies)continue;
+    try{await put("people-"+i,{ver,i,n,companiesPacked:"[]",unused:true},o.sha);}catch(e){console.error("desk people tidy",i,e);}}}
 {let tries=0;const go=()=>{if(ORGS.length&&db&&canWrite!==false&&typeof APT!=="undefined"&&APT){const run=()=>deskContactSync().catch(e=>console.error("desk contacts",e));run();window.__hqRelay.every(run,5*60000);}else if(++tries<40)setTimeout(go,5000);};setTimeout(go,45000);}
 /* ---------- People list for Team HQ's Industry Events panels (CN-023, approved by Jonna, Nov 24, 2026) ----------
    Team HQ lets Amy add who is on a panel and fills in each person's details from Member 360. Team HQ never touches Member 360's
@@ -12175,7 +12199,7 @@ function hlRuleChecks(){const R=[];
   ck("Every merged record points to a record that exists",()=>{const rd=t=>t[0]==="n"?!!EXTRA.mmAt:t[0]==="p"?!!EXTRA.manualAt:true;return Object.keys(OV).filter(k=>OV[k]&&OV[k].mergedInto&&!BY[OV[k].mergedInto]&&rd(String(OV[k].mergedInto))).slice(0,10);},[]);
   return R;}
 const HL_FILES=["outbox","mailin","trkpatch","touchpoints","activity","orgs","issues","deals","lists","listsends","health","settings","templates","engage","plans","sends"];
-async function hlStorage(){const st=HL.store||{};if(st.at&&hlAge(st.at)*24<6)return st;const out=[];/* each file measured as the relay stores it (indented), and a file the relay can no longer read shows red; the desk's people list sat unreadable at 1.1 MB for days without a sign here (Jonna, Nov 28, 2026) */const one=async(n,url)=>{try{const r=await fetch(url,{headers:{Authorization:"Bearer "+m3tok()},cache:"no-store"});const t=await r.text();if(!r.ok){if(/CORRUPT|not valid JSON/i.test(t))out.push({n,len:1e9,bad:true});return;}let len=t.length;try{const j=JSON.parse(t);len=JSON.stringify(j&&j.data!==undefined?j.data:j,null,2).length;}catch(e){}out.push({n,len});}catch(e){}};for(const n of HL_FILES.concat(["peoplelist","aptify-main","prospects"]))await one(n,M360_R+"/data/"+n);if(typeof DESK_R!=="undefined")for(const n of ["people","todos","done","invoices","applications"])await one("Membership Desk "+n,DESK_R+n);out.sort((a,b)=>b.len-a.len);HL.store={at:new Date().toISOString(),files:out};return HL.store;}
+async function hlStorage(){const st=HL.store||{};if(st.at&&hlAge(st.at)*24<6)return st;const out=[];/* each file measured as the relay stores it (indented), and a file the relay can no longer read shows red; the desk's people list sat unreadable at 1.1 MB for days without a sign here (Jonna, Nov 28, 2026) */const one=async(n,url)=>{try{const r=await fetch(url,{headers:{Authorization:"Bearer "+m3tok()},cache:"no-store"});const t=await r.text();if(!r.ok){if(/CORRUPT|not valid JSON/i.test(t))out.push({n,len:1e9,bad:true});return;}let len=t.length,d=null;try{const j=JSON.parse(t);d=j&&j.data!==undefined?j.data:j;len=JSON.stringify(d,null,2).length;}catch(e){}out.push({n,len});return d;}catch(e){}};for(const n of HL_FILES.concat(["peoplelist","aptify-main","prospects"]))await one(n,M360_R+"/data/"+n);if(typeof DESK_R!=="undefined")for(const n of ["people","todos","done","invoices","applications"]){const d=await one("Membership Desk "+n,DESK_R+n);/* the people list in pieces (CN-125): each piece measured too */if(n==="people"&&d&&d.pieces){const k=Math.min(50,+d.pieces.n||0);for(let i=0;i<k;i++)await one("Membership Desk people-"+i,DESK_R+"people-"+i);}}out.sort((a,b)=>b.len-a.len);HL.store={at:new Date().toISOString(),files:out};return HL.store;}
 async function hlExtra(rows){
   try{const R=hlRuleChecks(),bad=R.filter(x=>!x.ok);HL.checks=R;
     rows.push({grp:"rules",key:"rule-checks",name:"Rule Checks",what:R.length+" made-up examples and data checks run through the same code the team uses",when:new Date().toISOString(),every:"Every check",
