@@ -1,4 +1,5 @@
-// Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026; MyMISMO touchpoints, CN-107, Nov 28, 2026). Run from this folder:
+// Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026; MyMISMO touchpoints, CN-107, Nov 28, 2026;
+// GitHub's hourly limit, CN-117, Nov 29, 2026). Run from this folder:
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
 // Opens the page in a headless browser with a pretend sign-in and a pretend save relay holding two made-up
@@ -55,14 +56,25 @@ async function backJs() {
   return BACK;
 }
 
-async function open(browser) {
+/* the page as it would be live (saving on), made in memory from the test copy the way tools/test_copy.py does,
+   for the save checks; it still talks only to the pretend relay */
+function liveCopy(t) {
+  if (!/var PREVIEW = true;/.test(t)) return t;
+  const head = fs.readFileSync(path.join(ROOT, 'tools', 'test-copy-head.txt'), 'utf8').replace(/\s+$/, '');
+  const tail = fs.readFileSync(path.join(ROOT, 'tools', 'test-copy-tail.txt'), 'utf8').replace(/\s+$/, '');
+  return t.replace(head, '').replace(tail, '').replace('var PREVIEW = true;', 'var PREVIEW = false;');
+}
+
+async function open(browser, opt) {
+  opt = opt || {};
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   const back = await backJs();
   await page.route('**/*', async r => {
     const u = r.request().url();
-    if (u.startsWith('http://m360.test/member-360/')) return r.fulfill({ body: fs.readFileSync(FILE), contentType: 'text/html' });
+    if (u.startsWith('http://m360.test/member-360/')) return r.fulfill({ body: opt.live ? liveCopy(fs.readFileSync(FILE, 'utf8')) : fs.readFileSync(FILE), contentType: 'text/html' });
+    if (opt.relay && u.includes('lambda-url')) { const a = await opt.relay(r.request(), u); if (a) return r.fulfill(a); }
     if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION });
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: back });
     if (u.includes(RELAY) && r.request().method() === 'GET') {
@@ -172,6 +184,42 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     const st = await P.evaluate(() => ({ rail: !!document.querySelector('.mmt-rail'), pane: document.body.classList.contains('paneon') }));
     expect(!st.rail && st.pane, 'Back should close the picture first and leave the record open: ' + JSON.stringify(st));
     expect(HITS['/mymismo/scan/touchpoints'] >= 1, 'MyMISMO\'s touchpoints were not read');
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+  });
+
+  /* 3. GitHub's hourly limit (CN-117): a save that meets a 429 stays on the page, nothing is sent to the relay
+     while it waits, and it saves once the reset time passes; it is never taken back */
+  await check('GitHub\'s hourly limit: a forced 429 keeps the change and saves it after', async () => {
+    const LOG = [];let limitUntil = 0;
+    const relay = async (req, u) => {
+      const m = req.method(), name = u.includes(RELAY) ? decodeURIComponent(u.split(RELAY)[1].split('?')[0]) : '';
+      if (m !== 'PUT' || name !== 'zcn117') { if (Date.now() < limitUntil) LOG.push({ t: Date.now(), m, name, during: true }); return null; }
+      LOG.push({ t: Date.now(), m, name });
+      if (!limitUntil) { limitUntil = Date.now() + 4000;
+        return { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(limitUntil).toISOString() }) }; }
+      STORE.zcn117 = JSON.parse(req.postData()).content;
+      return { contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 's1' }) };
+    };
+    const s = await open(browser, { live: true, relay }), P = s.page;
+    await P.evaluate(() => { window.__cn117 = 'waiting';
+      window.claude.use('db').then(db => db.doc('zcn117/main').set({ note: 'kept through the limit' }))
+        .then(() => { window.__cn117 = 'saved'; }, e => { window.__cn117 = 'lost: ' + (e && (e.code || e.message)); }); });
+    await P.waitForFunction(() => window.__hqRelay.limited(), null, { timeout: 10000 });
+    const mid = await P.evaluate(() => ({ st: window.__cn117, pending: (window.__hqRelay.files.zcn117 || { pending: [] }).pending.length,
+      toast: (document.getElementById('hq-savestate') || {}).textContent || '' }));
+    expect(mid.st === 'waiting' && mid.pending, 'the change should stay on the page while GitHub\'s limit lasts: ' + JSON.stringify(mid));
+    expect(/save shortly/.test(mid.toast), 'a quiet line should say it will save shortly: ' + JSON.stringify(mid.toast));
+    /* a read while paused never reaches the relay */
+    await P.evaluate(() => fetch(window.__hqRelay.config.RELAY_URL + '/member-360/data/orgs', { headers: { Authorization: 'Bearer t' } }).catch(() => {}));
+    await P.waitForFunction(() => window.__cn117 !== 'waiting', null, { timeout: 30000 }).catch(() => {});
+    const end = await P.evaluate(() => ({ st: window.__cn117, pending: (window.__hqRelay.files.zcn117 || { pending: [] }).pending.length }));
+    expect(end.st === 'saved' && !end.pending, 'the change should save once the limit resets: ' + JSON.stringify(end));
+    const puts = LOG.filter(x => x.m === 'PUT');
+    expect(puts.length === 2 && puts[1].t >= limitUntil, 'one save refused, then one after the reset: ' + JSON.stringify(puts));
+    expect(!LOG.some(x => x.during), 'nothing should reach the relay while paused: ' + JSON.stringify(LOG.filter(x => x.during)));
+    expect(STORE.zcn117 && STORE.zcn117.docs && STORE.zcn117.docs['zcn117/main'] && STORE.zcn117.docs['zcn117/main'].note === 'kept through the limit',
+      'the saved file should hold the change: ' + JSON.stringify(STORE.zcn117));
     expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
     await P.close();
   });

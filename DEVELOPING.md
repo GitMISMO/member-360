@@ -92,7 +92,7 @@ arrives only after sign-in.
    - the page safety list (Content-Security-Policy) is there
    - `index.html` is a published version
    - the test copy can be published
-   - the browser checks pass on the test copy (`checks/browser.js`, its own job: the Back button)
+   - the browser checks pass on the test copy (`checks/browser.js`, its own job: the Back button, MyMISMO touchpoints, and a forced GitHub rate limit that must keep a save and send it after)
 
    If it fails, GitHub emails whoever saved. Fix it before going on.
 4. **Try it** at https://resources.mismo.org/member-360/test/ (GitHub Pages takes about a minute). Check the browser
@@ -170,12 +170,12 @@ mirrors it as of Nov 8, 2026; **if they disagree, the map wins.**
 |---|---|---|---|
 | Aptify (Reporting Services report `Member360_AptifyPull`) | One workbook: Membership Terms, Companies, Orders (this year's MISMO orders), Member Contacts (shipped in the last 45 days), MISMO Cases, All Contacts, Webinar Registrants (everyone registered for a MISMO webinar held on or after Nov 18, 2026; from `vwOrderMeetDetail`, meeting type Webinar, product category MISMO or a name with MISMO, cancelled ones left out by Member 360), MISMO Contact Roles (every MISMO Billing Contact, Voting Representative, Voting Alternate and InvFee Rep from `vwCompanyPersonFunctions`, functions 107, 109, 108 and 127; Nov 24, 2026). Sheet and column names are the contract. | Emailed to Jonna and the 360 mailbox (360@mismo.org). The flow **Member 360 - Aptify Weekly Pull** saves it to `data/aptify-pull/`, the GitHub job writes `aptifypull/main`, and Member 360 loads it as an upload in Settings › Aptify would (`aptify/main`, `aptify/terms`, `aptify/ordermap`, `aptify/roles`). | Mondays 6:00 AM ET; loaded the next time someone who can save opens Member 360 |
 | Aptify, by hand (backup) | The same files, uploaded in Settings › Aptify Member Data | same | Only if the email stops |
-| MISMO Money | Paid Aptify orders, to count payments by company | `member-360-data/data/mismo-money-paid.json` (MISMO Money writes) | Each morning, plus changes; read every 30 minutes |
+| MISMO Money | Paid Aptify orders, to count payments by company | `member-360-data/data/mismo-money-paid.json` (MISMO Money writes) | Each morning, plus changes; read every 30 minutes (not while the tab is hidden) |
 | MISMO Money | Square special members set up (TMC, Broker, ACUMA) | `data/mismo-money-square.json` (MISMO Money writes) | As set-ups happen; read every 5 minutes |
 | Membership Desk | Finished set-ups with term dates; company address, phone and website | `membership-desk/data/done` and `setupinfo` (Member 360 reads; matched by Aptify Company ID first) | When the team marks one done |
-| Membership Desk | Contact updates: someone new, new details or roles, or someone who has left (Former Contacts) | `membership-desk/data/contactupdates` (Member 360 reads and applies each one once; remembered on the company in `deskCU`) | As the team sends them; checked when Member 360 opens and every 5 minutes while it stays open |
+| Membership Desk | Contact updates: someone new, new details or roles, or someone who has left (Former Contacts) | `membership-desk/data/contactupdates` (Member 360 reads and applies each one once; remembered on the company in `deskCU`) | As the team sends them; checked when Member 360 opens and every 5 minutes while it stays open and shown |
 | Website membership application (`apply/`) | Applications | `member-360/data/applications` | As people apply |
-| 360 mailbox (360@mismo.org; it was 360@mba.org until Nov 2026) | Emails forwarded or copied in, logged as touchpoints. Never creates prospects: an email is logged only when exactly one company matches. It skips the "Member 360 Aptify Pull" email. | Flow **Member 360 - 360 Mailbox** → `member-360/data/mailin` | As emails arrive |
+| 360 mailbox (360@mismo.org; it was 360@mba.org until Nov 2026) | Emails forwarded or copied in, logged as touchpoints. Never creates prospects: an email is logged only when exactly one company matches. It skips the "Member 360 Aptify Pull" email. | Flow **Member 360 - 360 Mailbox** → `member-360/data/mailin` | As emails arrive; Member 360 reads `mailin` every 2 minutes (3 when idle) while open and shown (CN-117) |
 | IIF invoice copies (MERS’s invoice emails copied to invfee@, spread over iifcopies1@ to iifcopies5@) | One row per copy: received, mailbox, to, subject, body, invoice number, amount, PDF name, PDF link (Q Drive), message ID. Never the PDF. | Flows **Member 360 - IIF Invoice Copies** (index workbook) and **Member 360 - IIF Invoice Index to GitHub** → `data/iif-invoices/` → GitHub job → `member-360/data/iifinv` (read only). Bounce reports: uploaded on the IIF Cycle page → `iifinvx` | As copies arrive (saved every 30 minutes) |
 | Kelly's Smartsheet tracker (Jonna uploads it) | Notes, contacts and new companies only, **never** statuses, levels or dates | `member-360/data/trkpatch` | Weekly, by hand |
 | Team HQ (Industry Events) | Contacts the team meets at industry events: each event `{id, name, start, end, city, status, gone?, example?, contacts:[{id, name, company, title, email, phone, by, follow, note}]}` | Member 360 reads `team-hq/data/events` (read only, the signed-in person's own sign-in); kept in `engage/events`; new companies become `prospects/ie<key>` (CN-003, Nov 23, 2026) | Each time Member 360 opens, then every 30 minutes |
@@ -364,6 +364,41 @@ rule that reads a source, list it in `HL_RULE_SRC`; when the checks start readin
 - The page and this repo are public: test only with made-up records, and never commit member data.
 - Plain language with Jonna. Do the work rather than handing her steps.
 
+
+## GitHub's Hourly Limit (Nov 29, 2026, Change Notice CN-117)
+
+Every app on the save relay shares the relay's one GitHub account (MISMOGH) and its 5,000 calls an hour; on Nov 23,
+2026 it ran out and every app's saves failed until the hour reset (CN-014). Member 360's part:
+
+- **One pause for every relay call.** The relay door's `window.fetch` wrapper sends every call to the relay
+  (the door's own reads and saves, and the reads and saves further down the page that call `fetch` themselves)
+  through `relayFetch`. An answer that is HTTP 429, error `RATE_LIMITED`, or a message containing
+  "rate limit exceeded" pauses all of them: 5 minutes, or until the reset time the answer gives (`resetAt`,
+  `reset`, `retryAfter` or a Retry-After header; at most an hour). While paused, nothing reaches the relay: the
+  caller gets a 429 `RATE_LIMITED` answer at once. `window.__hqRelay.limited()` says whether it is paused;
+  `window.__hqRelay.limit` holds `{until, at, hits}`.
+- **Saves are kept.** A save that meets the limit stays queued on the page (and in the view), the quiet line says
+  "Your change is kept and will save shortly", and it is sent again when the pause ends. It is never taken back.
+  An update to a file that hasn't loaded yet waits the same way.
+- **System Health:** a check made within 35 minutes of a rate-limit answer is not saved and sends no alert.
+- **Read timings** (nothing while the tab is hidden; when it shows again, whatever came due is read once):
+
+| What | How often |
+|---|---|
+| Files people edit (the relay door's busy files), `outbox-sent`, `mailin` (360 mailbox) | Every 2 minutes; 3 when nobody has touched the page for 10 minutes |
+| Square Specials (`mismo-money-square`) | Every 5 minutes |
+| Membership Desk contact updates; the desk's to-dos (on Home redraws, at most every 2 minutes) | Every 5 minutes |
+| Aptify weekly email check (only reads the workbook when one is due) | Every 15 minutes |
+| MISMO Media downloads | Every 15 minutes |
+| Big synced files, MISMO Money payments, Team HQ events, Sponsorship and CMS feeds, MyMISMO touchpoints, the Team HQ people list, System Health | Every 30 minutes |
+
+Page code that reads the relay on a timer uses `window.__hqRelay.every(fn, ms, idleMs)`, never a bare
+`setInterval`: it skips hidden tabs and the pause, and catches up once when the tab shows. The browser check
+`checks/browser.js` forces a 429 on a save and checks the change is kept, nothing is sent while paused, and it
+saves after the reset.
+
+Member 360's GitHub jobs don't use a MISMOGH key (they use the repository's own token, `DIRECTORY_PUBLISH_TOKEN` and
+`DESK_DATA_KEY`), so they don't count against the relay's limit.
 
 ## The Browser's Back Button (Nov 25, 2026, Change Notice CN-033)
 
