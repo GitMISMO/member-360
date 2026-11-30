@@ -385,6 +385,15 @@ rule that reads a source, list it in `HL_RULE_SRC`; when the checks start readin
 - Plain language with Jonna. Do the work rather than handing her steps.
 
 
+## Faster Opening (Nov 30, 2026)
+
+Opening took 11 to 20 seconds (about 116 relay requests fired at once, queuing against each other, and the opening card waited for all of them). Jonna's limit: 10 seconds at most. What changed, all in `test/index.html`:
+
+- **Request line.** The opening screen's fetch wrapper (search `Faster opening (Jonna, Nov 30, 2026)`) puts every GET to the relay in a line, at most 10 at once: rank 0 = `orgsdata*` and `names`; rank 1 = other `member-360/data/*`; rank 2 = background. Sign-in (`hub/*`, `version`) and every write (PUT/POST) skip the line.
+- **Background files** (regex `BG`): `engage-*`, `regs-*`, `meetings-*`, `activity-*`, `sync-*`, `health*`, `directory`, `aptifypull`, `own-index`, `speakers-*`, `leaders-*`, `bootcamp-*`, `listsends`, `lists`, `mm-newmembers`, `champions`, and every other project's files. They don't count toward the opening card's "in flight", and no more than 6 run while the card is up. Redraws are folded (300 ms) while any are still arriving, for up to 90 seconds after the page loads. A new file the first screens need must NOT match `BG`; a new file only a tab or record uses should.
+- **Early asking.** When the `orgsdata` head is requested, the files in `CORE` (and this month's and last month's `actlog-`) are asked for at the same time. Each answer is handed to the first matching GET within 20 seconds, once, and is dropped if that file is written first. Keep `CORE` in step with what the first screens read.
+- **Kept member records.** `loadOrgs()` keeps the joined `orgsdata` parts in IndexedDB (`member-360` › `cache` › `orgsdata`), tagged `ver|n|head sha`. On a match (and if the copy parses as JSON) the parts aren't fetched. A browser that keeps nothing, or a 1.5-second wait for IndexedDB, falls back to the relay. The copy stays in the browser after signing out; it holds the same member records the page shows.
+
 ## GitHub's Hourly Limit (Nov 29, 2026, Change Notice CN-117)
 
 Every app on the save relay shares the relay's one GitHub account (MISMOGH) and its 5,000 calls an hour; on Nov 23,
