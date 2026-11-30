@@ -1,5 +1,5 @@
 {
- "live": "20261130-0346",
+ "live": "20261130-1812",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -651,6 +651,13 @@
    "savedAt": "2026-11-30T03:46:20Z",
    "by": "jycritchley",
    "how": "published from the test copy: CN-117: saves wait out GitHub's hourly limit; fewer reads"
+  },
+  {
+   "version": "20261130-1812",
+   "sha256": "562e16fec5b73b82545ce3ab3f0b9ab540be6fa81ed3f512d3b98e2718207a31",
+   "savedAt": "2026-11-30T18:12:49Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-120: background problems on System Health instead of pop-ups"
   }
  ],
  "history": [
@@ -1297,6 +1304,13 @@
    "action": "publish",
    "version": "20261130-0346",
    "replaced": "20261129-2112"
+  },
+  {
+   "at": "2026-11-30T18:12:49Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261130-1812",
+   "replaced": "20261130-0346"
   }
  ]
 }
