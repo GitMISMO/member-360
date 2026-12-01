@@ -1,5 +1,5 @@
 {
- "live": "20261201-0242",
+ "live": "20261201-1834",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -672,6 +672,13 @@
    "savedAt": "2026-12-01T02:42:15Z",
    "by": "jycritchley",
    "how": "published from the test copy: Opens in about 7 s with final numbers; comped memberships off Payments to Track"
+  },
+  {
+   "version": "20261201-1834",
+   "sha256": "f525db1a51246ee33d5a57653e000bd9858ff444764d4e98e36c0582277ddf0f",
+   "savedAt": "2026-12-01T18:34:15Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-132: library downloads automatic; FRAME regulators"
   }
  ],
  "history": [
@@ -1339,6 +1346,13 @@
    "action": "publish",
    "version": "20261201-0242",
    "replaced": "20261130-2208"
+  },
+  {
+   "at": "2026-12-01T18:34:15Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261201-1834",
+   "replaced": "20261201-0242"
   }
  ]
 }
