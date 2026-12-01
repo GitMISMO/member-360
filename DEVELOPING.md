@@ -321,7 +321,7 @@ problem not again for 3 days. Gray dots are feeds that only change when somethin
 | MyMISMO Touchpoints | Touchpoints from MyMISMO (CN-107): when they were last read, how many, how many are logged on companies, and how many wait in whose tray (yellow while any wait, or if they couldn't be read). Gray while the save relay's Request 12 isn't live (404) |
 | Membership Applications | Applications from the website form |
 | 360@ Mailbox | Emails forwarded or copied to 360@mismo.org |
-| Email Flow | Power Automate picking up emails Member 360 queues (stuck after 30 minutes) |
+| Email Flow | Power Automate picking up emails Member 360 queues. On the page: stuck when a batch is still unsent more than 20 minutes after it was queued, judged only on a fresh read of `outbox` and `outbox-sent` (`hlMailFresh`, never the page's kept `OUTBOX`/`MAILED`); if that read fails the row is "Couldn't load" (yellow, no alert); its "last" time is in Mountain Time (`hlWhenMT`, row flag `mt`) (CN-140, Dec 1, 2026). The Daily Check on GitHub reads the files directly and calls a batch stuck after 30 minutes |
 | Failed Emails, Last 7 Days | Batches Power Automate couldn't send, real and test counted apart |
 | Wednesday New IIF Members Email | Kelly's weekly email |
 | Failed Saves, Last 7 Days | Changes someone made that didn't save |
