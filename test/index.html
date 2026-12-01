@@ -9681,7 +9681,7 @@ function m3gDress(){const v=$("v-settings");if(!v)return;let top=$("m3g-top");if
     const gate=document.getElementById("hq-gate");if(gate){const loading=!gate.hidden&&/Opening Member 360/.test(gate.textContent);gate.classList.toggle("m3o-under",loading||gate.hidden);box.classList.toggle("m3o-yield",!gate.hidden&&!loading&&!!gate.querySelector("h1"));}
     const now=performance.now(),el=(now-shownAt)/1000;
     clock.textContent=Math.floor(el/60)+":"+String(Math.floor(el%60)).padStart(2,"0");
-    const quiet=inflight===0&&!window.__m3oPending&&now-lastNet>700&&now-lastRefresh>500;
+    /* once every file the first screens need is in (Nov 30, 2026), a redraw still waiting runs now instead of being pushed back by background files arriving, and the card opens; with background files still coming it does not wait the extra half second */ const coreQuiet=inflight===0&&now-lastNet>700;if(coreQuiet&&window.__m3oPending&&typeof window.__m3oFlush==="function"){try{window.__m3oFlush();}catch(e){}} const quiet=coreQuiet&&!window.__m3oPending&&(now-lastRefresh>500||window.__m3oBg>0);
     let n=0;[...list.children].forEach((li,i)=>{const fn=STEPS[i][1],ok=fn?has(fn):(n===STEPS.length-1&&quiet);li.classList.toggle("ok",ok);if(ok)n++;});
     const u=usual(),f=Math.min(.97,Math.max(n/STEPS.length*.85,Math.min(.9,el/u)));bar.style.width=Math.round((n===STEPS.length?1:f)*100)+"%";
     if(n===STEPS.length){finish(false);return;}
@@ -9690,7 +9690,7 @@ function m3gDress(){const v=$("v-settings");if(!v)return;let top=$("m3g-top");if
   tick();
 })();
 
-{const _m3oRA=refreshAll;let _m3oT=0;refreshAll=function(){const a=arguments,self=this;/* also folded while background files are still arriving just after opening (Nov 30, 2026), so the page redraws a few times, not once per file */if(window.__m3oLoading||(window.__m3oBg>0&&performance.now()<90000)){window.__m3oPending=true;clearTimeout(_m3oT);_m3oT=setTimeout(()=>{window.__m3oPending=false;_m3oRA.apply(self,a);try{window.__m3oRefreshed&&__m3oRefreshed();}catch(e){}},300);return;}const r=_m3oRA.apply(this,arguments);try{window.__m3oRefreshed&&__m3oRefreshed();}catch(e){}return r;};}
+{const _m3oRA=refreshAll;let _m3oT=0;refreshAll=function(){const a=arguments,self=this;/* also folded while background files are still arriving just after opening (Nov 30, 2026), so the page redraws a few times, not once per file */if(window.__m3oLoading||(window.__m3oBg>0&&performance.now()<90000)){window.__m3oPending=true;clearTimeout(_m3oT);const run=()=>{clearTimeout(_m3oT);window.__m3oFlush=null;window.__m3oPending=false;_m3oRA.apply(self,a);try{window.__m3oRefreshed&&__m3oRefreshed();}catch(e){}};window.__m3oFlush=run;_m3oT=setTimeout(run,300);return;}const r=_m3oRA.apply(this,arguments);try{window.__m3oRefreshed&&__m3oRefreshed();}catch(e){}return r;};}
 /* ---------- No empty gaps at the end of a row of boxes (Jonna, Nov 1, 2026). Renewals: the season's boxes are regrouped, with "Up for Renewal"
    as the big box and a bar showing where those 177 stand; Free and Already Covered sit together on the right. Any other row of boxes that
    would end short (the Outreach Planner's lanes) is spread evenly over its rows, so every row is full. ---------- */
