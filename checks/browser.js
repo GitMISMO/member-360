@@ -1,5 +1,5 @@
 // Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026; MyMISMO touchpoints, CN-107, Nov 28, 2026;
-// GitHub's hourly limit, CN-117, Nov 29, 2026). Run from this folder:
+// GitHub's hourly limit, CN-117, Nov 29, 2026; library downloads and FRAME regulators from MISMO Media, CN-132, Dec 1, 2026). Run from this folder:
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
 // Opens the page in a headless browser with a pretend sign-in and a pretend save relay holding two made-up
@@ -220,6 +220,61 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     expect(!LOG.some(x => x.during), 'nothing should reach the relay while paused: ' + JSON.stringify(LOG.filter(x => x.during)));
     expect(STORE.zcn117 && STORE.zcn117.docs && STORE.zcn117.docs['zcn117/main'] && STORE.zcn117.docs['zcn117/main'].note === 'kept through the limit',
       'the saved file should hold the change: ' + JSON.stringify(STORE.zcn117));
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+  });
+
+  /* 4. MISMO Connect library downloads and FRAME regulators from MISMO Media's folder (CN-132): the weekly library report
+     replaces the hand upload (Download actions only, matched to the company), and each regulator agency becomes an
+     organization of type Regulator with its regulators as flagged contacts, counted on Membership Stats. All made up. */
+  await check('Library downloads and FRAME regulators from MISMO Media (CN-132)', async () => {
+    const b64 = o => ({ content: Buffer.from(JSON.stringify(o)).toString('base64') });
+    const COLS = ['accessedOn', 'library', 'folder', 'title', 'files', 'createdOn', 'name', 'company', 'aptifyId', 'action', 'count'];
+    const MEDIA = {
+      'library/index.json': { updated: '2026-11-30T12:00:00Z', from: '2025-01-01', to: '2026-11-30', cols: COLS,
+        months: [{ month: '2026-11', rows: 3, downloads: 4, from: '2026-11-01', to: '2026-11-30' }] },
+      'library/2026-11.json': { month: '2026-11', updated: '2026-11-30T12:00:00Z', from: '2026-11-01', to: '2026-11-30', cols: COLS, rows: [
+        ['2026-11-20', 'Test Library', 'Specs', 'Test Work Product Zeta', 'zeta.zip', '2026-01-01', 'Pat Example', 'Alpha Test Lending', '7700001', 'Download', 3],
+        ['2026-11-21', 'Test Library', 'Specs', 'Test Work Product Zeta', 'zeta.zip', '2026-01-01', 'Pat Example', 'Alpha Test Lending', '7700001', 'View', 5],
+        ['2026-11-22', 'Test Library', 'Specs', 'Test Work Product Eta', 'eta.zip', '2026-01-01', 'Lee Example', 'Alpha Test Lending', '7700002', 'Download', 1]] },
+      'regulators.json': { updated: '2026-12-01T12:00:00Z', regulators: [
+        { id: 'MFFR90001', agency: 'Test State Banking Department', firstName: 'Robin', lastName: 'Regulator', title: 'Examiner', email: 'robin@banking.test.example', requestedAt: '2026-11-03', sentAt: '2026-11-04' },
+        { id: 'MFFR90002', agency: 'Test State Banking Department', firstName: 'Casey', lastName: 'Reviewer', title: 'Analyst', email: 'casey@banking.test.example', requestedAt: '2026-11-10', sentAt: '' }] } };
+    const seen = {};
+    const relay = async (req, u) => {
+      const m = u.split('?')[0].split('/media-member-360/file/data/member-360/')[1];
+      if (!m) return null; seen[m] = (seen[m] || 0) + 1;
+      return MEDIA[m] ? { contentType: 'application/json', body: JSON.stringify(b64(MEDIA[m])) } : { status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' };
+    };
+    const s = await open(browser, { relay }), P = s.page;
+    await P.waitForFunction(() => /Regulator \(1\)/.test((document.getElementById('mem-life') || {}).textContent || ''), null, { timeout: 60000 }).catch(() => {});
+    expect(seen['library/index.json'] && seen['library/2026-11.json'] && seen['regulators.json'], 'the library index, its month and regulators.json should be read: ' + JSON.stringify(seen));
+    await P.click('.hq nav button[data-hq="members"]'); await P.waitForTimeout(1200);
+    await P.click('#v-members .rowbtn[data-k="tst-alpha"]'); await P.waitForTimeout(1500);
+    const dl = await P.evaluate(() => { const x = document.querySelector('#m360-pane [data-part="dl"]'); return x ? x.textContent : ''; });
+    expect(/MISMO Connect Library Downloads/.test(dl) && /4 downloads by 2 people/.test(dl) && /Test Work Product Zeta/.test(dl), 'Alpha should show 4 library downloads (Download actions only) by 2 people: ' + JSON.stringify(dl.slice(0, 400)));
+    await P.click('#m360-pane-x'); await P.waitForTimeout(800);
+    expect(/Regulator \(1\)/.test(await P.evaluate(() => document.getElementById('mem-life').textContent)), 'Members and Prospects should have a Regulator (1) choice');
+    await P.evaluate(() => [...document.querySelectorAll('#mem-life button')].find(b => /^Regulator/.test(b.textContent)).click()); await P.waitForTimeout(1000);
+    const row = await P.$('#v-members .rowbtn[data-k^="rg"]');
+    expect(row, 'the agency should be listed as a Regulator');
+    await row.click(); await P.waitForTimeout(1500);
+    const pane = await P.evaluate(() => { const x = document.getElementById('m360-pane'); return { t: x ? x.textContent : '',
+      stage: !!(x && [...x.querySelectorAll('select')].some(s => [...s.options].some(o => o.value === '1 - Lead'))) }; });
+    expect(/Test State Banking Department/.test(pane.t) && /Robin Regulator/.test(pane.t) && /Casey Reviewer/.test(pane.t), 'the agency record should list both regulators: ' + JSON.stringify(pane.t.slice(0, 300)));
+    expect(/MISMO FRAME requested Nov 3, 2026 · sent Nov 4, 2026/.test(pane.t) && /not sent yet/.test(pane.t), 'the FRAME requested and sent dates should show: ' + JSON.stringify(pane.t.slice(0, 600)));
+    expect(!pane.stage, 'a Regulator should have no sales stage');
+    await P.click('#m360-pane-x'); await P.waitForTimeout(600);
+    await P.click('.hq nav button[data-hq="stats"]'); await P.waitForTimeout(1500);
+    const st = await P.evaluate(() => (document.getElementById('st-pipe') || {}).textContent || '');
+    expect(/Regulators\s*1/.test(st) && /2 regulators asked for MISMO FRAME/.test(st), 'Membership Stats should count 1 regulator agency: ' + JSON.stringify(st));
+    await P.click('.hq nav button[data-hq="settings"]'); await P.waitForTimeout(1200);
+    const set = await P.evaluate(() => (document.getElementById('dlinfo') || {}).textContent || '');
+    expect(/Automatic · data through Nov 30, 2026/.test(set) && /no longer need an upload/.test(set), 'Settings should say library downloads are automatic, with the latest date: ' + JSON.stringify(set.slice(0, 400)));
+    await P.click('.hq nav button[data-hq="health"]');
+    await P.waitForFunction(() => /MISMO Connect Library Downloads/.test((document.getElementById('v-health') || {}).textContent || ''), null, { timeout: 150000 }).catch(() => {});
+    const hl = await P.evaluate(() => (document.getElementById('v-health') || {}).textContent || '');
+    expect(/MISMO Connect Library Downloads/.test(hl) && /MISMO Media FRAME Regulators/.test(hl) && /2 regulators at 1 agency/.test(hl), 'System Health should have the library and regulators rows: ' + JSON.stringify(hl.match(/.{0,30}(MISMO Connect Library|FRAME Regulators).{0,300}/g)));
     expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
     await P.close();
   });

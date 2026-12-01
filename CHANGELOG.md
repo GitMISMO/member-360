@@ -7,6 +7,11 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-01
+
+- MISMO Connect library downloads come in on their own every week (Change Notice CN-132, approved by Jonna). Member 360 reads Higher Logic's Library Entry Access History from MISMO Media's folder (written every Monday, back to Jan 1, 2025), counts Download actions only, and matches each person to their company by Aptify ID first, then company name. The record's MISMO Connect and Downloads section, the Activity Snapshot (downloads and most downloaded work products) and the MISMO Connect benefit line use it; the hand-uploaded library file counts only for dates before the report starts. The library CSV upload in Settings › MISMO Connect and Download Data is retired (it shows the date of the latest data), and System Health has a MISMO Connect Library Downloads row (late after 9 days).
+- Regulators who ask for MISMO FRAME (shared by MISMO Media) show as contacts tagged Regulator, with the FRAME requested and sent dates, under their agency, an organization of type Regulator (not a member or prospect, no sales stage, not in Targeted Lists or the Membership Desk). Members and Prospects has a Regulator choice and Membership Stats a Regulators box. Nothing shows until MISMO Media shares the list (System Health: MISMO Media FRAME Regulators).
+
 ## 2026-11-30
 
 - A comped membership (such as Urban Institute’s, a trade through 2027) is never listed under Payments to Track on the Membership Desk.
