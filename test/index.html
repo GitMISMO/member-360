@@ -9626,18 +9626,18 @@ function m3gDress(){const v=$("v-settings");if(!v)return;let top=$("m3g-top");if
   /* Faster opening (Jonna, Nov 30, 2026). Opening took 11 to 20 seconds: about 100 files were asked of the relay at once and queued against each other, and this screen waited for every one. Now requests to the relay wait in a short line, no more than 10 at a time: the member records first, then the files the first screens need, then the rest. Files only some pages use (engagement, registrations, meetings, sync, health, the directory, other tools' lists) are background; the activity files are not, because Home's member counts and IIF totals come from them: this screen doesn't wait for them, no more than 6 run while it is up, and they finish just after it opens. The files the first screens need are asked for at the same time as the member records instead of after them (each answer is used once, within 20 seconds, and never after a save to that file). Writes and sign-in never wait in the line. */
   const RLY=/^https:\/\/[^/]+\.lambda-url\.[^/]+\.on\.aws\//,MAXN=10,BGMAX=6;
   const pathOf=u=>{try{return decodeURIComponent(String(u).replace(RLY,"").replace(/[?#].*$/,""));}catch(e){return "";}};
-  const BG=/^member-360\/data\/(engage-|regs-|meetings-|sync-|health|directory|aptifypull|own-index|speakers-|leaders-|bootcamp-|listsends$|lists$|mm-newmembers|champions)/;
+  const BG=/^member-360\/data\/(engage-|regs-|meetings-|sync-|health|directory|aptifypull|speakers-|leaders-|bootcamp-|listsends$|lists$|mm-newmembers|champions)/;
   const rankOf=p=>/^(hub\/|version$)/.test(p)?-1:/^member-360\/data\/(orgsdata|names$)/.test(p)?0:(/^member-360\//.test(p)&&!BG.test(p))?1:2;
   const Q=[[],[],[]];let act=0,actBg=0;window.__m3oBg=0;
   const pump=()=>{while(act<MAXN){let j=Q[0].shift()||Q[1].shift();if(!j){if(!Q[2].length||(window.__m3oLoading&&actBg>=BGMAX))return;j=Q[2].shift();}act++;if(j.bg)actBg++;j.go();}};
   const line=(rank,run)=>new Promise((res,rej)=>{const bg=rank===2;Q[rank].push({bg,go:()=>{let p;try{p=Promise.resolve(run());}catch(e){p=Promise.reject(e);}p.then(res,rej).finally(()=>{act--;if(bg)actBg--;pump();});}});pump();});
   const PRE={};let preOn=false;
-  const CORE=["mismo-money-paid","mismo-money-square","outbox-sent","trkpatch","mailin","applications","orgs","plans","touchpoints","sends","templates","prospects","issues","iifinv","iifinvx","aptify-main","aptify-iifq","aptify-ordermap","aptify-iifnew","aptify-quotes","aptify-roles","aptify-terms","outbox","deals","settings","acthide"];
+  const CORE=["own-index","mismo-money-paid","mismo-money-square","outbox-sent","trkpatch","mailin","applications","orgs","plans","touchpoints","sends","templates","prospects","issues","iifinv","iifinvx","aptify-main","aptify-iifq","aptify-ordermap","aptify-iifnew","aptify-quotes","aptify-roles","aptify-terms","outbox","deals","settings","acthide"];
   const prefetch=(base,hdrs)=>{if(preOn)return;preOn=true;const d=new Date(),ym=x=>"actlog-"+x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");CORE.concat([ym(d),ym(new Date(d.getFullYear(),d.getMonth()-1,1))]).forEach(n=>{const url=base+"member-360/data/"+encodeURIComponent(n);const p=line(1,()=>f0.call(window,url,{method:"GET",cache:"no-store",headers:hdrs}));p.catch(()=>{});PRE[url]={t:performance.now(),p};});};
   const f1=function(input,init){
     const url=typeof input==="string"?input:(input&&input.url)||"";
     const method=String((init&&init.method)||(input&&typeof input==="object"&&input.method)||"GET").toUpperCase();
-    const isR=RLY.test(url),p=isR?pathOf(url):"",rank=isR?rankOf(p):-1,bg=rank===2;
+    const isR=RLY.test(url),p=isR?pathOf(url):"",rank=isR?rankOf(p):-1,bg=rank===2,isAct=/^member-360\/data\/activity-/.test(p);
     const self=this,args=arguments,raw=()=>f0.apply(self,args);
     let run;
     if(rank<0)run=raw();
@@ -9648,7 +9648,7 @@ function m3gDress(){const v=$("v-settings");if(!v)return;let top=$("m3g-top");if
       run=(pre&&performance.now()-pre.t<20000)?pre.p.then(r=>(r&&r.ok)?r:line(rank,raw),()=>line(rank,raw)):line(rank,raw);
     }
     if(bg)window.__m3oBg++;else{inflight++;lastNet=performance.now();}
-    return Promise.resolve(run).finally(()=>{if(bg)window.__m3oBg=Math.max(0,window.__m3oBg-1);else{inflight=Math.max(0,inflight-1);lastNet=performance.now();}});
+    return Promise.resolve(run).finally(()=>{if(isAct)window.__m3oAct=true;if(bg)window.__m3oBg=Math.max(0,window.__m3oBg-1);else{inflight=Math.max(0,inflight-1);lastNet=performance.now();}});
   };
   f1.__m3o=1;window.fetch=f1;}
   const x0=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.send=function(){inflight++;lastNet=performance.now();this.addEventListener("loadend",()=>{inflight=Math.max(0,inflight-1);lastNet=performance.now();});return x0.apply(this,arguments);};
@@ -9681,7 +9681,7 @@ function m3gDress(){const v=$("v-settings");if(!v)return;let top=$("m3g-top");if
     const gate=document.getElementById("hq-gate");if(gate){const loading=!gate.hidden&&/Opening Member 360/.test(gate.textContent);gate.classList.toggle("m3o-under",loading||gate.hidden);box.classList.toggle("m3o-yield",!gate.hidden&&!loading&&!!gate.querySelector("h1"));}
     const now=performance.now(),el=(now-shownAt)/1000;
     clock.textContent=Math.floor(el/60)+":"+String(Math.floor(el%60)).padStart(2,"0");
-    /* once every file the first screens need is in (Nov 30, 2026), a redraw still waiting runs now instead of being pushed back by background files arriving, and the card opens; with background files still coming it does not wait the extra half second */ const coreQuiet=inflight===0&&now-lastNet>700;if(coreQuiet&&window.__m3oPending&&typeof window.__m3oFlush==="function"){try{window.__m3oFlush();}catch(e){}} const quiet=coreQuiet&&!window.__m3oPending&&(now-lastRefresh>500||window.__m3oBg>0);
+    /* once every file the first screens need is in (Nov 30, 2026), a redraw still waiting runs now instead of being pushed back by background files arriving, and the card opens; with background files still coming it does not wait the extra half second */ const coreQuiet=inflight===0&&now-lastNet>700&&(window.__m3oAct||performance.now()-T0>12000);/* the activity files (payments and membership history behind Home's counts) are asked for only after the index of pieces arrives, so the card waits until they have come in (12 seconds at most) */if(coreQuiet&&window.__m3oPending&&typeof window.__m3oFlush==="function"){try{window.__m3oFlush();}catch(e){}} const quiet=coreQuiet&&!window.__m3oPending&&(now-lastRefresh>500||window.__m3oBg>0);
     let n=0;[...list.children].forEach((li,i)=>{const fn=STEPS[i][1],ok=fn?has(fn):(n===STEPS.length-1&&quiet);li.classList.toggle("ok",ok);if(ok)n++;});
     const u=usual(),f=Math.min(.97,Math.max(n/STEPS.length*.85,Math.min(.9,el/u)));bar.style.width=Math.round((n===STEPS.length?1:f)*100)+"%";
     if(n===STEPS.length){finish(false);return;}
