@@ -10156,10 +10156,12 @@ async function deskTermSync(){if(!db||canWrite===false||!ORGS.length)return;try{
 /* ---------- Champions for the website (Jonna, Nov 5, 2026). The current Champion members (Chair, Executive, Associate), Lender or
    Industry, with website and logo, are kept in data/champions.json. GitHub publishes them, with the logos, to
    resources.mismo.org/champions/champions.json, which the website's champions block reads, so the website updates on its own. ---------- */
+/* Each champion's Primary, Alternate and Marketing contacts with an email, from the record as Member 360 shows it (Aptify roles plus the team's edits), for Summit HQ's Champion Codes, which reads them as contacts (Jonna, Dec 2, 2026: Urban Institute had no Email To). Sent only when there are some, so Summit HQ keeps its own fallback otherwise. The website job (member-360-data scripts/m360_champions.py) takes only name, level, type, website and logo, so these never leave the repository. */
+function champContacts(o){try{applyContacts(o);}catch(e){}const R=/^(Primary|Alternate|Marketing)/i;return (o.people||[]).filter(p=>p&&p.email&&(p.roles||[]).some(r=>R.test(r))).map(p=>({name:p.name||"",email:String(p.email).trim(),roles:(p.roles||[]).filter(r=>R.test(r))}));}
 async function champFeedSync(){if(!db||canWrite===false||!ORGS.length)return;try{
   const lvl=s=>{s=String(s||"");return /chair/i.test(s)?"Chair":/executive/i.test(s)?"Executive":/associate/i.test(s)?"Associate":"";};
   const items=ORGS.filter(o=>o.life==="Active"&&!(ov(o)||{}).mergedInto&&!isSub(o)&&(lvl(o.level)||(o.type==="Lender"&&/corporate/i.test(o.level||"")&&(ov(o)||{}).logo&&!/\/fetch-/.test(((ov(o)||{}).logo||{}).path||"")))).map(o=>{const v=ov(o)||{};
-    return {name:o.name,level:lvl(o.level)||"Corporate",type:o.type==="Lender"?"Lender":"Industry",website:siteOf(o),logo:v.logo&&v.logo.path?{path:v.logo.path,type:v.logo.type||""}:null};}).sort((a,b)=>a.name.localeCompare(b.name));
+    const cc=champContacts(o);return Object.assign({name:o.name,level:lvl(o.level)||"Corporate",type:o.type==="Lender"?"Lender":"Industry",website:siteOf(o),logo:v.logo&&v.logo.path?{path:v.logo.path,type:v.logo.type||""}:null},cc.length?{contacts:cc}:{});}).sort((a,b)=>a.name.localeCompare(b.name));
   const g=await fetch(M360_R+"/data/champions",{headers:{Authorization:"Bearer "+m3tok()},cache:"no-store"});const j=g.ok?await g.json().catch(()=>({})):{};
   if(JSON.stringify(((j&&j.data)||{}).items||[])===JSON.stringify(items))return;
   const r=await fetch(M360_R+"/data/champions",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+m3tok()},body:JSON.stringify({content:{items,at:new Date().toISOString(),by:myName()||""},sha:(j&&j.sha)||undefined})});
