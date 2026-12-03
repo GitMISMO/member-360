@@ -1,5 +1,5 @@
 {
- "live": "20261203-1548",
+ "live": "20261203-1716",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -707,6 +707,13 @@
    "savedAt": "2026-12-03T15:48:34Z",
    "by": "jycritchley",
    "how": "published from the test copy: CN-158: 2027 Dues line follows the record's 2027 stage (fix from Vanessa)"
+  },
+  {
+   "version": "20261203-1716",
+   "sha256": "0a1e54f75f01af78f1b049b402b5f5b48a2175974ed6bbb3b7cca1cc843ebae1",
+   "savedAt": "2026-12-03T17:16:16Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Owner picker shows Amy, Brian and Kelly (approved by Jonna, Dec 3, 2026)"
   }
  ],
  "history": [
@@ -1409,6 +1416,13 @@
    "action": "publish",
    "version": "20261203-1548",
    "replaced": "20261202-1745"
+  },
+  {
+   "at": "2026-12-03T17:16:16Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261203-1716",
+   "replaced": "20261203-1548"
   }
  ]
 }

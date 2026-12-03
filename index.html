@@ -1509,6 +1509,8 @@ details.sect > summary:focus-visible{outline:2px solid var(--sky);outline-offset
 .p360-owner.can:focus-within{outline:2px solid var(--sky);outline-offset:2px}
 .p360-owner > .p360-svg{color:var(--ink-3)}
 .p360-owner select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font:inherit}
+/* the owner list opens in white, so its names must be dark: on the record header the select inherited white text and Amy, Brian and Kelly showed as blank rows (Jonna, Dec 3, 2026) */
+.p360-owner select,.p360-owner select option{color:#0f314c;background-color:#fff}
 .p360-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
 .p360-actions .btn{margin:0;display:inline-flex;align-items:center;gap:6px}
 .p360-actions svg{width:14px;height:14px}
