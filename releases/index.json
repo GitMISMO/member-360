@@ -1,5 +1,5 @@
 {
- "live": "20261203-1716",
+ "live": "20261203-1924",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -714,6 +714,13 @@
    "savedAt": "2026-12-03T17:16:16Z",
    "by": "jycritchley",
    "how": "published from the test copy: Owner picker shows Amy, Brian and Kelly (approved by Jonna, Dec 3, 2026)"
+  },
+  {
+   "version": "20261203-1924",
+   "sha256": "b46c2266de1d6d73fbbb2f163b00051671f90cf04a3e5aef3c5b1e70556c6a7f",
+   "savedAt": "2026-12-03T19:24:21Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Header Owner picker changes the Relationship Owner"
   }
  ],
  "history": [
@@ -1423,6 +1430,13 @@
    "action": "publish",
    "version": "20261203-1716",
    "replaced": "20261203-1548"
+  },
+  {
+   "at": "2026-12-03T19:24:21Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261203-1924",
+   "replaced": "20261203-1716"
   }
  ]
 }
