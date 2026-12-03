@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-03
 
+- The Owner picker at the top of a record now shows Amy, Brian and Kelly. Their names were white on a white list, so the choices looked blank and nobody could pick an owner there.
 - A record's 2027 Dues line now follows the record's own 2027 stage, so it can no longer say "Marked paid in the membership records" when the record says Not Renewed Yet (Change Notice CN-158, fix from Vanessa, reported by Kelly Bradshaw). VantageScore Solutions now reads Not paid yet; no other record's Dues line changed.
 
 ## 2026-12-01
