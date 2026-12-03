@@ -1,5 +1,5 @@
 {
- "live": "20261202-1745",
+ "live": "20261203-1548",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -700,6 +700,13 @@
    "savedAt": "2026-12-02T17:45:25Z",
    "by": "jycritchley",
    "how": "published from the test copy: Champions list carries Primary, Alternate and Marketing contacts for Summit HQ"
+  },
+  {
+   "version": "20261203-1548",
+   "sha256": "c1ec24e74e7b04f0bda6bd3d6318f6b40da223c69cbb880ca74fb2c8a7f10350",
+   "savedAt": "2026-12-03T15:48:34Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-158: 2027 Dues line follows the record's 2027 stage (fix from Vanessa)"
   }
  ],
  "history": [
@@ -1395,6 +1402,13 @@
    "action": "publish",
    "version": "20261202-1745",
    "replaced": "20261201-2247"
+  },
+  {
+   "at": "2026-12-03T15:48:34Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261203-1548",
+   "replaced": "20261202-1745"
   }
  ]
 }
