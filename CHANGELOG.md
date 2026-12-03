@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-03
+
+- A record's 2027 Dues line now follows the record's own 2027 stage, so it can no longer say "Marked paid in the membership records" when the record says Not Renewed Yet (Change Notice CN-158, fix from Vanessa, reported by Kelly Bradshaw). VantageScore Solutions now reads Not paid yet; no other record's Dues line changed.
+
 ## 2026-12-01
 
 - Aptify data now arrives every weekday at 6 AM Eastern (it was Mondays), and a morning job loads it into Member 360 within minutes, then updates the website Champions list, MISMO Media’s new members list and the Member Directory, so nobody has to open Member 360 for them. Help › The Daily Aptify Pull.

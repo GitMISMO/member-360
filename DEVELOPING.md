@@ -240,6 +240,11 @@ These were decided on purpose. Don't change them without Jonna.
   Member 360 isn't a one-to-one rebuild of the old Smartsheet tracker.
 - Past-year membership history comes from Aptify, not the Smartsheet tracker.
 - Kelly's tracker brings in notes, contacts and new companies only, never statuses, levels or dates.
+- **A record's season Dues line follows its season stage** (`stageOf`, which a stage set on the record overrides),
+  never `baseStage` (the stage carried over from the old Membership Tracker) on its own. In order: a balance due, a
+  payment (MISMO Money), covered or paid ahead, then "Marked paid in the membership records" only when `stageOf` says
+  Renewed, otherwise "Not paid yet". CN-158 (Dec 3, 2026): VantageScore's record said Not Renewed Yet while its
+  Dues line said paid.
 - In Aptify's Companies table, Join Date, Dues Paid Thru, Status and Member Type are **MBA's** membership, not
   MISMO's, and "MISMO Member Type Name" is a sticky flag. Only the term dates decide whether a membership is live.
   Member 360 never marks a member Former on its own; it lists the question in the Issues Log.
