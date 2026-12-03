@@ -9,6 +9,8 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-03
 
+- Attendee lists log themselves. Forward the email with the attendee spreadsheet (Excel or CSV, names plus company or email) to 360@mismo.org: each company gets one Meeting touchpoint naming who attended, new people at the company's own domain become contacts, and companies not yet in Member 360 become prospects. MISMO and MBA staff are left out, and the same event and date is never logged twice. The 360 Mailbox flow now keeps spreadsheet attachments for this.
+- Fewer forwarded emails to pick by hand: a membership level named in the email ("Chair Champion") picks between companies that share an address, replies follow their thread, earlier picks for the same outside person are remembered, staff-only emails are read for the company named, complimentary membership requests mark each company Comped for the year asked, and member-wide announcements are set aside.
 - The Owner picker at the top of a record now changes the Relationship Owner. On records that also have Who to Remind it had been changing the reminder instead, so owners like Addy AI and Path Software would not change.
 - The Owner picker at the top of a record now shows Amy, Brian and Kelly. Their names were white on a white list, so the choices looked blank and nobody could pick an owner there.
 - A record's 2027 Dues line now follows the record's own 2027 stage, so it can no longer say "Marked paid in the membership records" when the record says Not Renewed Yet (Change Notice CN-158, fix from Vanessa, reported by Kelly Bradshaw). VantageScore Solutions now reads Not paid yet; no other record's Dues line changed.
