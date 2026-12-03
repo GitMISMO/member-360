@@ -4038,7 +4038,7 @@ function p360Update(o,box){
   /* owner pill */
   const op=box.querySelector(".p360-owner");if(op){op.textContent="";op.appendChild(h("i",{"aria-hidden":"true"},own?p360Initials(own):"?"));op.appendChild(h("span",null,"Owner",h("b",null,own||"Unassigned")));
     /* click the owner to change it, through the record's own owner control */
-    const osel=()=>[...box.querySelectorAll('[data-part="ctrls"] select')].find(s=>[...s.options].some(x=>/Kelly Bradshaw/.test(x.value))),os=osel();op.classList.remove("can");
+    /* the Relationship Owner control by its label: a record can also have Who to Remind, which lists the same names and comes first, so picking Kelly here only changed the reminder (Addy AI, Kelly, Dec 3, 2026) */const osel=()=>{const L=[...box.querySelectorAll('[data-part="ctrls"] select')].filter(s=>[...s.options].some(x=>/Kelly Bradshaw/.test(x.value)));return L.find(s=>{const f=s.closest(".fld"),lb=f&&f.querySelector("label");return /relationship owner/i.test(s.getAttribute("aria-label")||(lb&&lb.textContent)||"");})||L[L.length-1];},os=osel();op.classList.remove("can");
     const OPTS=os?[...os.options].map(x=>[x.value,x.text]):[["","Unassigned"],["Amy Moses","Amy Moses"],["Brian Vieaux","Brian Vieaux"],["Kelly Bradshaw","Kelly Bradshaw"]];
     if(!(os&&os.disabled)&&db&&canWrite!==false){op.appendChild(p360Icon("down"));const pick=h("select",{"aria-label":"Change the owner"});OPTS.forEach(([val,txt])=>{const opt=document.createElement("option");opt.value=val;opt.textContent=txt;pick.appendChild(opt);});pick.value=os?os.value:own;
       pick.addEventListener("change",()=>{const s2=osel();if(s2&&s2.value!==pick.value){s2.value=pick.value;s2.dispatchEvent(new Event("change",{bubbles:true}));}});op.appendChild(pick);op.classList.add("can");}}
@@ -5370,7 +5370,7 @@ function fillCtrls(o,c){
   if(o.type==="Lender"||specialOf(o)){const spS=select([{v:"none",l:"None"}].concat(SPECIALS.map(x=>({v:x,l:x+" Special"}))),specialOf(o)||"none",{disabled:dis,"aria-label":"Membership Special"});
     spS.addEventListener("change",()=>{saveOv(o.k,{special:spS.value});toast(spS.value==="none"?"No membership special.":"Marked "+spS.value+" Special.");});
     c.appendChild(fld("Membership Special",spS,"Joined through a special rate. Manage the list in Settings."));}
-  const ow=select(staffOpts(),v.owner||"",{disabled:dis});
+  const ow=select(staffOpts(),v.owner||"",{disabled:dis,"aria-label":"Relationship Owner"});
   ow.addEventListener("change",()=>{saveOv(o.k,{owner:ow.value});toast(ow.value?"Owner set to "+ow.value+".":"Owner cleared.");});
   c.appendChild(fld("Relationship Owner",ow,(SET.staff||[]).length?null:"Add owners in Settings."));
   if(renewable(o)){
