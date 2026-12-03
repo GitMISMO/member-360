@@ -1,5 +1,5 @@
 {
- "live": "20261203-2043",
+ "live": "20261203-2140",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -728,6 +728,13 @@
    "savedAt": "2026-12-03T20:43:57Z",
    "by": "jycritchley",
    "how": "published from the test copy: Forwarded emails: fewer to pick by hand (level, thread, earlier picks, staff-only emails, comp requests, announcements)"
+  },
+  {
+   "version": "20261203-2140",
+   "sha256": "21d37797b5118342e7fc71364fbdf64c9d8619ecaa418125dc7d548bc33f422a",
+   "savedAt": "2026-12-03T21:40:15Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Attendee lists forwarded to 360@ log themselves; Help for forwarded emails"
   }
  ],
  "history": [
@@ -1451,6 +1458,13 @@
    "action": "publish",
    "version": "20261203-2043",
    "replaced": "20261203-1924"
+  },
+  {
+   "at": "2026-12-03T21:40:15Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261203-2140",
+   "replaced": "20261203-2043"
   }
  ]
 }
