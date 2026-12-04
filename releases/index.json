@@ -1,5 +1,5 @@
 {
- "live": "20261203-2140",
+ "live": "20261204-2303",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -735,6 +735,13 @@
    "savedAt": "2026-12-03T21:40:15Z",
    "by": "jycritchley",
    "how": "published from the test copy: Attendee lists forwarded to 360@ log themselves; Help for forwarded emails"
+  },
+  {
+   "version": "20261204-2303",
+   "sha256": "0d0074bc087b3012b59390e0ef22d956a0e21d5b326f087506142b3ca349f53d",
+   "savedAt": "2026-12-04T23:03:05Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-169: Help says the IIF email catches up"
   }
  ],
  "history": [
@@ -1465,6 +1472,13 @@
    "action": "publish",
    "version": "20261203-2140",
    "replaced": "20261203-2043"
+  },
+  {
+   "at": "2026-12-04T23:03:05Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261204-2303",
+   "replaced": "20261203-2140"
   }
  ]
 }
