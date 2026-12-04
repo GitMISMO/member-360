@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-04
+
+- The weekly New IIF Members email catches up if GitHub starts late: from Wednesday 3 PM Eastern the first try that finds it hasn't gone sends it, any day until the next Wednesday, still once a week. The retired Kelly's Tracker Upload check is gone from the daily check and its email.
+
 ## 2026-12-03
 
 - Attendee lists log themselves. Forward the email with the attendee spreadsheet (Excel or CSV, names plus company or email) to 360@mismo.org: each company gets one Meeting touchpoint naming who attended, new people at the company's own domain become contacts, and companies not yet in Member 360 become prospects. MISMO and MBA staff are left out, and the same event and date is never logged twice. The 360 Mailbox flow now keeps spreadsheet attachments for this.
