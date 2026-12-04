@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-04
 
+- Renewed: Send a Thank You has a check box on each company and Select All. Send the Thank You goes only to the ones checked, Mark Not Needed takes the checked ones off the list (with Undo), and anything left unchecked stays for another time.
 - The weekly New IIF Members email catches up if GitHub starts late: from Wednesday 3 PM Eastern the first try that finds it hasn't gone sends it, any day until the next Wednesday, still once a week. The retired Kelly's Tracker Upload check is gone from the daily check and its email.
 
 ## 2026-12-03
