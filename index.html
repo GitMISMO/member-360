@@ -1863,6 +1863,13 @@ html.olk .p360-dlg{width:calc(100vw - 16px)!important;max-height:calc(100vh - 16
 .ty-i{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px;min-width:0}
 .ty-i .hint{margin:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ty-x{margin-left:auto;font-size:12px;white-space:nowrap}
+.ty-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+.ty-all{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;margin:0}
+.ty-cnt{font-size:13px;color:var(--ink-3)}
+.ty-acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.ty-bar input[type=checkbox],.ty-i input[type=checkbox]{width:16px;height:16px;margin:0;flex:0 0 auto;accent-color:var(--navy);border-radius:3px;cursor:pointer;align-self:center}
+.ty-i.pick{cursor:pointer;align-items:center}.ty-i.pick:hover{background:var(--surface-2)}.ty-i.on{background:var(--accent-soft)}
+@media(max-width:700px){.ty-acts{margin-left:0;width:100%}}
 /* Weekly Tracker Update (Jonna, Oct 29, 2026) */
 .trk{margin:0}
 .trk-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
@@ -4457,26 +4464,55 @@ function p360MailPick(m,c){
 {const _ff=fillForm;fillForm=function(o,box){_ff(o,box);try{const t=box.querySelector("textarea");if(!t||t.disabled)return;/* the email box sits at the bottom of the company pane: classic Outlook only (Jonna, Oct 28, 2026) */const z=p360DropZone("Drag an email from classic Outlook here",m=>{p360MailFill(box,o,m);const s=box.closest("details");if(s)s.open=true;try{box.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}});z.classList.add("p360-drop-low");box.appendChild(z);setTimeout(()=>{const pn=box.closest(".p360-panel");if(pn)pn.appendChild(z);},0);}catch(e){console.error("email drop",e);}};}
 /* Renewals: everyone who has renewed and hasn't had the Thank You for Renewing email, sent in one go (Jonna, Oct 29, 2026) */
 function tyList(){return ORGS.filter(o=>renewable(o)&&stageOf(o)==="Renewed"&&!ov(o).tySent&&(o.people||[]).some(p=>p.email)).sort((a,b)=>a.name.localeCompare(b.name));}
+/* Pick who gets the thank-you (Jonna, Dec 4, 2026): a check box on each company and Select All. Send goes to the ones checked,
+   Mark Not Needed takes the checked ones off the list (with Undo), and anything left unchecked stays for another time.
+   The choice is kept while the page is open, so a refresh of the list doesn't lose it. */
+const TYSEL=new Set();
 function tyPanel(){
   const note=$("ren-note");if(!note)return;let box=$("ren-ty");
   if(!box){box=h("details",{class:"sect ty-sect",id:"ren-ty"});note.after(box);box.open=false;
     box.addEventListener("toggle",()=>{try{localStorage.setItem("m360.tyOpen",box.open?"1":"0");}catch(e){}});}
   const list=tyList();box.textContent="";
+  [...TYSEL].forEach(k=>{if(!list.some(o=>o.k===k))TYSEL.delete(k);});
   box.appendChild(h("summary",null,"Renewed: Send a Thank You",h("span",{class:"cnt"},String(list.length))));
   const sb=h("div",{class:"sbody"});box.appendChild(sb);
   if(!list.length){sb.appendChild(h("div",{class:"empty"},"Everyone who has renewed has had the thank-you email."));return;}
-  sb.appendChild(h("div",{class:"psub",style:"margin:0 0 10px"},"These companies have renewed for "+RY+" and haven't had the Thank You for Renewing email yet. It goes to every contact at each company. Send them all at once, or take a company off the list if it isn't needed."));
-  const row=h("div",{class:"btnrow",style:"margin:0 0 12px"});
-  if(canSend()){const b=h("button",{type:"button",class:"btn"},"Send the Thank You to All "+n(list.length));b.addEventListener("click",()=>openSend({stId:"ty",thru:"",orgs:tyList(),pick:true}));row.appendChild(b);}
-  else row.appendChild(h("span",{class:"hint"},"Amy and Jonna can send these from here."));
-  sb.appendChild(row);
+  sb.appendChild(h("div",{class:"psub",style:"margin:0 0 10px"},"These companies have renewed for "+RY+" and haven't had the Thank You for Renewing email yet. It goes to every contact at each company. Check the ones to send to now, or check the ones that don't need it and mark them Not Needed. Anything left unchecked stays here for another time."));
+  const canAct=canSend()||(db&&canWrite);
+  const picked=()=>list.filter(o=>TYSEL.has(o.k));
+  const bar=h("div",{class:"ty-bar"});
+  const all=h("input",{type:"checkbox","aria-label":"Select all "+list.length+" companies"});
+  const allLab=h("label",{class:"ty-all"},all,h("span",null,"Select All"));
+  const cnt=h("span",{class:"ty-cnt"});
+  const sendB=canSend()?h("button",{type:"button",class:"btn"}):null;
+  const skipB=(db&&canWrite)?h("button",{type:"button",class:"btn ghost"}):null;
+  const boxes=[];
+  const sync=()=>{const n0=picked().length;all.checked=n0===list.length;all.indeterminate=n0>0&&n0<list.length;
+    cnt.textContent=n0?n(n0)+" of "+n(list.length)+" selected":"None selected";
+    if(sendB){sendB.textContent=n0?"Send the Thank You to "+n(n0):"Send the Thank You";sendB.disabled=!n0;}
+    if(skipB){skipB.textContent=n0?"Mark "+n(n0)+" Not Needed":"Mark Not Needed";skipB.disabled=!n0;}
+    boxes.forEach(([o,cb,it])=>{cb.checked=TYSEL.has(o.k);it.classList.toggle("on",cb.checked);});};
+  all.addEventListener("change",()=>{if(all.checked)list.forEach(o=>TYSEL.add(o.k));else list.forEach(o=>TYSEL.delete(o.k));sync();});
+  if(canAct)bar.appendChild(allLab);
+  bar.appendChild(cnt);
+  const acts=h("div",{class:"ty-acts"});
+  if(sendB){sendB.addEventListener("click",()=>{const P=picked();if(P.length)openSend({stId:"ty",thru:"",orgs:P,pick:true});});acts.appendChild(sendB);}
+  else acts.appendChild(h("span",{class:"hint"},"Amy and Jonna can send these from here."));
+  if(skipB){skipB.addEventListener("click",()=>{if(blocked&&blocked())return;const P=picked();if(!P.length)return;const at=new Date().toISOString();
+    P.forEach(o=>{saveOv(o.k,{tySent:{at,by:ME||"",skipped:true}});TYSEL.delete(o.k);});tyPanel();
+    toast(P.length===1?P[0].name+" is off the thank-you list.":n(P.length)+" companies are off the thank-you list.");
+    try{pushUndo(P.length===1?"Took "+P[0].name+" off the thank-you list":"Took "+n(P.length)+" companies off the thank-you list",()=>{P.forEach(o=>saveOv(o.k,{tySent:null}));tyPanel();});}catch(e){}});acts.appendChild(skipB);}
+  bar.appendChild(acts);sb.appendChild(bar);
   const ul=h("div",{class:"ty-list"});
   list.forEach(o=>{const c=(o.people||[]).filter(p=>p.email).length;
-    const it=h("div",{class:"ty-i"},h("button",{type:"button",class:"p360-link",onclick:()=>openPane(o.k)},o.name),h("span",{class:"hint"},[o.level,c+(c===1?" contact":" contacts")].filter(Boolean).join(" · ")));
-    if(db&&canWrite){const x=h("button",{type:"button",class:"p360-link ty-x",title:"Take this company off the list without sending"},"Not Needed");
-      x.addEventListener("click",()=>{saveOv(o.k,{tySent:{at:new Date().toISOString(),by:ME||"",skipped:true}});tyPanel();toast(o.name+" is off the thank-you list.");try{pushUndo("Took "+o.name+" off the thank-you list",()=>{saveOv(o.k,{tySent:null});tyPanel();});}catch(e){}});it.appendChild(x);}
-    ul.appendChild(it);});
-  sb.appendChild(ul);
+    const cb=h("input",{type:"checkbox","aria-label":"Select "+o.name});
+    const it=h("div",{class:"ty-i"+(canAct?" pick":"")});
+    if(canAct){it.appendChild(cb);cb.addEventListener("change",()=>{if(cb.checked)TYSEL.add(o.k);else TYSEL.delete(o.k);sync();});
+      it.addEventListener("click",e=>{if(e.target===cb||e.target.closest("button"))return;cb.checked=!cb.checked;cb.dispatchEvent(new Event("change"));});}
+    it.appendChild(h("button",{type:"button",class:"p360-link",title:"Open "+o.name,onclick:()=>openPane(o.k)},o.name));
+    it.appendChild(h("span",{class:"hint"},[o.level,c+(c===1?" contact":" contacts")].filter(Boolean).join(" · ")));
+    boxes.push([o,cb,it]);ul.appendChild(it);});
+  sb.appendChild(ul);sync();
 }
 {const _rtTy=renderTiles;renderTiles=function(){const r=_rtTy.apply(this,arguments);try{tyPanel();}catch(e){console.error("thank-you list",e);}return r;};}
 /* ---------- Start a Call Block: work through a list one company at a time, log each in a click or two, then the next (Jonna, Oct 28, 2026) ----------
