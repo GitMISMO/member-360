@@ -1,5 +1,5 @@
 {
- "live": "20261205-1617",
+ "live": "20261205-2012",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -763,6 +763,13 @@
    "savedAt": "2026-12-05T16:17:23Z",
    "by": "jycritchley",
    "how": "published from the test copy: Failure Watcher: mail-in text archived after two days (mailin at 77% of relay limit)"
+  },
+  {
+   "version": "20261205-2012",
+   "sha256": "46d530444275f2ab428760e304c9dc7b300926bc9028bc0740c038f1396d10c0",
+   "savedAt": "2026-12-05T20:12:45Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Team HQ people list in pieces (CN-205)"
   }
  ],
  "history": [
@@ -1521,6 +1528,13 @@
    "action": "publish",
    "version": "20261205-1617",
    "replaced": "20261205-1552"
+  },
+  {
+   "at": "2026-12-05T20:12:45Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261205-2012",
+   "replaced": "20261205-1617"
   }
  ]
 }
