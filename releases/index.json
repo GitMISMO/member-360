@@ -1,5 +1,5 @@
 {
- "live": "20261205-1552",
+ "live": "20261205-1617",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -756,6 +756,13 @@
    "savedAt": "2026-12-05T15:52:33Z",
    "by": "jycritchley",
    "how": "published from the test copy: CN-180: health alerts go to the Failure Watcher"
+  },
+  {
+   "version": "20261205-1617",
+   "sha256": "9e8205feb8fa115ec48de7cf3993cca957763f0f46ad443a437b0809176e95d5",
+   "savedAt": "2026-12-05T16:17:23Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Failure Watcher: mail-in text archived after two days (mailin at 77% of relay limit)"
   }
  ],
  "history": [
@@ -1507,6 +1514,13 @@
    "action": "publish",
    "version": "20261205-1552",
    "replaced": "20261204-2356"
+  },
+  {
+   "at": "2026-12-05T16:17:23Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261205-1617",
+   "replaced": "20261205-1552"
   }
  ]
 }
