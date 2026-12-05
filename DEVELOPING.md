@@ -328,7 +328,7 @@ fails (stuck emails fail the Daily Health Check); the watcher finds failed runs 
 
 | Row | What it watches |
 |---|---|
-| Aptify Upload | The daily Aptify data (Daily Health Check on GitHub). Counted in weekdays, as the pull comes Monday to Friday: late after 2 weekdays, red after 5 (CN-185, Dec 5, 2026; it was 8 and 14 days while the pull came on Mondays) |
+| Aptify Upload | The daily Aptify data. The Daily Health Check on GitHub counts weekdays, as the pull comes Monday to Friday about 6:15 AM Eastern: late after 2 weekdays, red after 5 (CN-185, Dec 5, 2026; it was 8 and 14 days while the pull came on Mondays). The page's own row (`HL_FEEDS`) counts calendar days: late after 4, red after 7, so a weekend never shows late |
 | Aptify Daily Email | The weekday workbook (6 AM Eastern) arrived, passed its check and was loaded; yellow when it is over 4 days old, or due and not yet loaded |
 | MISMO Money Payments | Payments MISMO Money matches to companies |
 | Square Specials | Square payments and set-ups from MISMO Money (`membership-desk/square`). Gray: MISMO Money rewrites it only when a Square payment or set-up changes, so a quiet week is normal and it never shows late or alerts; red only if it can't be read (`mustRead` in `HL_FEEDS`). MISMO Money stopping is caught by MISMO Money Payments (CN-032, Nov 25, 2026) |
