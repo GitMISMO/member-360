@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-05
+
+- Health alerts now go to the Failure Watcher, which emails Jonna only when she needs to approve something (CN-180). The daily health check writes data/health-report.json with what isn't fine on it and on System Health; neither emails Jonna any more. System Health looks the same, with Health Report to the Failure Watcher in place of Last Alert Email.
+
 ## 2026-12-04
 
 - Renewed: Send a Thank You has a check box on each company and Select All. Send the Thank You goes only to the ones checked, Mark Not Needed takes the checked ones off the list (with Undo), and anything left unchecked stays for another time.

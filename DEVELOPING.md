@@ -139,7 +139,7 @@ GitHub's clock is UTC and doesn't change for daylight saving, so a job runs an h
 
 | Workflow | What it does | When |
 |---|---|---|
-| **Daily Health Check** (`daily-health.yml`, `scripts/m360_health.py`) | Checks the feeds (Aptify upload, MISMO Money payments, the Wednesday IIF email; Kelly's retired tracker is no longer checked, CN-169), the email flow, storage and restore points even when nobody has Member 360 open. Saves `data/healthcheck.json`, emails Jonna when something is red (at most once a day, and the same problem not again for 3 days), and fails the run if emails are stuck. "Run workflow" by hand only sends a test email. | 7:23 AM, second try 9:53 AM (12:23 and 14:53 UTC) |
+| **Daily Health Check** (`daily-health.yml`, `scripts/m360_health.py`) | Checks the feeds (Aptify upload, MISMO Money payments, the Wednesday IIF email; Kelly's retired tracker is no longer checked, CN-169), the email flow, storage and restore points even when nobody has Member 360 open. Saves `data/healthcheck.json` and `data/health-report.json`, the health report the Failure Watcher in mismo-connections reads (CN-180, below), and fails the run if emails are stuck. It never emails Jonna. "Run workflow" by hand runs the same check. | 7:23 AM, second try 9:53 AM (12:23 and 14:53 UTC) |
 | **Aptify Weekly Pull** (`aptify-pull.yml`, `scripts/m360_aptify_pull.py`) | Checks the newest emailed workbook in `data/aptify-pull/` (sheets, columns, row counts) and writes `data/aptifypull.json`. A bad workbook fails the run and isn't loaded. | Whenever the flow saves a workbook (weekdays, about 6:05 AM Eastern; Mondays until Dec 1, 2026) |
 | **Member 360 Morning Refresh** (`morning-refresh.yml`, `scripts/m360_open.js`) | Opens the live Member 360 page headless (Playwright, a pretend sign-in as "Member 360 (automatic)", the data served from this repository's checkout) so what happens when someone opens Member 360 happens on its own: it loads a waiting Aptify workbook, then rebuilds the website Champions list, MISMO Media's new members list and the Member Directory. It may save only `aptify-main`, `aptify-terms`, `aptify-roles`, `aptify-quotes`, `aptify-ordermap`, `engage-events`, `champions`, `mm-newmembers` and `directory`; every other save the page tries is dropped (no email, no records, no Membership Desk), and it then starts Website Champions and Member Directory Members. A dry run (the default by hand) saves nothing; "load the workbook again" tests the load. If Member 360 changes what it saves on opening, keep `SAVE` in the script in step. | After each Aptify Weekly Pull run, and 6:40 AM Eastern weekdays as a backup (Jonna, Dec 1, 2026) |
 | **IIF Invoice Copies** (`iif-invoices.yml`, `scripts/m360_iif_invoices.py`) | Reads the IIF invoice copies index workbook in `data/iif-invoices/` and writes `data/iifinv.json` and its parts for the IIF Cycle page. A workbook without the required columns fails the run. | Whenever the flow saves the workbook (every 30 minutes during the cycle) |
@@ -194,7 +194,7 @@ mirrors it as of Nov 8, 2026; **if they disagree, the map wins.**
 
 | To | What | Where | How often |
 |---|---|---|---|
-| Members, prospects and staff (email) | Playbook, Targeted List, mention, report and System Health alert emails, from each sender's own mailbox (Send As) | `member-360/data/outbox` → flow **Member 360 - Send Emails** (on Jonna's account) → `data/outbox-sent` | Within minutes |
+| Members, prospects and staff (email) | Playbook, Targeted List, mention and report emails (System Health alert emails to Jonna stopped with CN-180, Dec 5, 2026), from each sender's own mailbox (Send As) | `member-360/data/outbox` → flow **Member 360 - Send Emails** (on Jonna's account) → `data/outbox-sent` | Within minutes |
 | Membership team (email, through the same flow) | MISMO Money's Square set-up emails (step `mm-square`) and Member 360's new member set-ups | `data/outbox` | When sent |
 | Membership Desk | To-dos: Square and new member set-ups, IIF lenders to turn on, Payment in Process | `membership-desk/data/todos` (Member 360 writes) | Whenever Member 360 is open |
 | Membership Desk | Each member's and prospect's current contacts and roles, for the desk's Contact Updates form, and what happened to each contact update | `membership-desk/data/people` (Member 360 writes; only when something changed). Saved in pieces (CN-125): `people-0` … `people-(n-1)`, each `{ver, i, n, companiesPacked}` and at most 400 KB as the relay stores it, written first, then `people` last as `{pieces:{ver, n, companies}, applied, writtenAt, writtenBy, sig}` with the same new `ver`; pieces numbered n or above left by a longer list are written empty. Every company keeps every contact and title (`deskSplit` and `deskPeoplePush` in the page; the desk's reference splitter is `membership-desk/tests/pieces.js` in GitMISMO.github.io) | When Member 360 opens and every 5 minutes while it stays open |
@@ -312,8 +312,19 @@ something is saved)
 ## System Health (left menu; Jonna only)
 
 Every open copy of Member 360 checks every 30 minutes, and the Daily Health Check on GitHub checks every morning
-even when nobody has it open. When something turns red, Jonna gets one email: at most once a day, and the same
-problem not again for 3 days. Gray dots are feeds that only change when something happens, so they never show late.
+even when nobody has it open. Gray dots are feeds that only change when something happens, so they never show late.
+
+**Health alerts go to the Failure Watcher (CN-180, approved by Jonna, Dec 5, 2026).** Member 360 no longer emails Jonna
+about its own health; the Failure Watcher in GitMISMO/mismo-connections decides what reaches her (README "Failure
+Watcher"). Each run, `scripts/m360_health.py` writes `member-360-data/data/health-report.json`
+(`{system, checkedAt, problems:[{key, name, level red or amber, note, details, since}]}`): only what isn't fine, its own
+bad rows as red and warn rows as amber, plus the red and yellow rows the page saved to `health/main` in the last 3 days
+(keys prefixed `page-`; the page's Daily Check on GitHub and Email Flow rows are left out because the job checks those
+itself). Notes stay the same from day to day (day counts go in `details`) so the watcher doesn't look again for nothing,
+and `since` is carried over from the previous report. The page (`hlRecord`) only saves `health/main`; the old
+`hlAlert` email and the job's `--test` email are gone. The Checks and Alerts card shows Health Report to the Failure
+Watcher (`healthcheck/main` `reportAt`, `reported`). Emails to anyone else are unchanged. A failing job still just
+fails (stuck emails fail the Daily Health Check); the watcher finds failed runs on its own.
 
 | Row | What it watches |
 |---|---|
@@ -431,7 +442,7 @@ Every app on the save relay shares the relay's one GitHub account (MISMOGH) and 
 - **Saves are kept.** A save that meets the limit stays queued on the page (and in the view), the quiet line says
   "Your change is kept and will save shortly", and it is sent again when the pause ends. It is never taken back.
   An update to a file that hasn't loaded yet waits the same way.
-- **System Health:** a check made within 35 minutes of a rate-limit answer is not saved and sends no alert.
+- **System Health:** a check made within 35 minutes of a rate-limit answer is not saved.
 - **Read timings** (nothing while the tab is hidden; when it shows again, whatever came due is read once):
 
 | What | How often |
