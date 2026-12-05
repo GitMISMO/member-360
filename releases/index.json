@@ -1,5 +1,5 @@
 {
- "live": "20261205-2012",
+ "live": "20261205-2034",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -770,6 +770,13 @@
    "savedAt": "2026-12-05T20:12:45Z",
    "by": "jycritchley",
    "how": "published from the test copy: Team HQ people list in pieces (CN-205)"
+  },
+  {
+   "version": "20261205-2034",
+   "sha256": "afabbb8a188c8d08a8038e78e1f6bc08c1bbdea9124ee7c22477f150a8afa666",
+   "savedAt": "2026-12-05T20:34:19Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-214: Team HQ people list in pieces only (no single file)"
   }
  ],
  "history": [
@@ -1535,6 +1542,13 @@
    "action": "publish",
    "version": "20261205-2012",
    "replaced": "20261205-1617"
+  },
+  {
+   "at": "2026-12-05T20:34:19Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261205-2034",
+   "replaced": "20261205-2012"
   }
  ]
 }
