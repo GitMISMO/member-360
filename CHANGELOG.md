@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-05
 
+- Team HQ's people list is now saved only in pieces: the old single list is no longer written in the index, because Team HQ reads the pieces (CN-214).
 - Team HQ's people list for Industry Events panels is now saved in pieces of at most 400 KB (peoplelist-0, peoplelist-1 … with peoplelist as the index), so it can grow without reaching the save relay's 1 MB and every company, contact and title is kept. The old single list is still written in the index until Team HQ reads the pieces (CN-205).
 - The Aptify pull has come every weekday at 6 AM Eastern since Dec 1, 2026 (it was Mondays). The daily health check's Aptify Upload row now counts weekdays and warns after 2 weekdays without a load instead of 8 days, red after 5 instead of 14 (CN-185).
 - Health alerts now go to the Failure Watcher, which emails Jonna only when she needs to approve something (CN-180). The daily health check writes data/health-report.json with what isn't fine on it and on System Health; neither emails Jonna any more. System Health looks the same, with Health Report to the Failure Watcher in place of Last Alert Email.

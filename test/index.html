@@ -11835,10 +11835,11 @@ async function deskPeoplePush(done,tk){
    peoplelist-(n-1), each {ver,i,n,companiesPacked} and no more than 400 KB as the relay stores it, then data/peoplelist last as the
    index {pieces:{ver,n,companies},fields,scope:"all",titles:true,count,updated,writtenBy,sig}, all with the same new ver. Pieces
    numbered n or above left by an earlier, longer save are then written empty. Team HQ joins the pieces whose ver matches the index.
-   Until Team HQ confirms it reads the pieces, the index also carries the old one-file list (companies, with single:{scope,titles,count}),
-   still kept under the relay's limit by the old trimming (members and prospects, then no titles). Once Team HQ confirms, set
-   TPL_SINGLE to false and the index carries no companies. */
-const TPL_R=M360_R+"/data/peoplelist",TPL_D=M360_R+"/data/",TPL_SINGLE=true;let TPL_SIG="";
+   Until Team HQ read the pieces, the index also carried the old one-file list (companies, with single:{scope,titles,count}).
+   Team HQ reads the pieces since version 20261205h (CN-213), so TPL_SINGLE is false (CN-214, approved by Jonna, Dec 5, 2026): the index
+   carries no companies and Team HQ has no fallback, so if a piece fails to write or read, Team HQ's Find in Member 360 finds no one
+   (the details are typed in) until the next good save. tplBuild() without true still has the old trimming, unused while this is false. */
+const TPL_R=M360_R+"/data/peoplelist",TPL_D=M360_R+"/data/",TPL_SINGLE=false;let TPL_SIG="";
 function tplBuild(all){const L=ORGS.filter(o=>!ov(o).mergedInto&&String(o.name||"").trim());L.forEach(o=>{try{applyContacts(o);}catch(e){}});
   const one=(o,t)=>({k:o.k,n:o.name||"",cid:String(o.cid||""),m:o.life==="Active"?1:0,l:o.life||"",p:(o.people||[]).filter(p=>String(p.name||"").trim()).map(p=>[String(p.name||"").trim(),t?String(p.title||"").trim():"",String(p.email||"").trim()])}),
     core=o=>o.life==="Active"||o.life==="Prospect",by=a=>a.filter(x=>x.p.length).sort((x,y)=>x.n.localeCompare(y.n)),max=880000;
