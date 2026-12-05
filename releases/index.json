@@ -1,5 +1,5 @@
 {
- "live": "20261204-2356",
+ "live": "20261205-1552",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -749,6 +749,13 @@
    "savedAt": "2026-12-04T23:56:11Z",
    "by": "jycritchley",
    "how": "published from the test copy"
+  },
+  {
+   "version": "20261205-1552",
+   "sha256": "147e2d46f12cb36d66b4e6424da852ede3ad83d1089f95698eceb6746eb6627f",
+   "savedAt": "2026-12-05T15:52:33Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-180: health alerts go to the Failure Watcher"
   }
  ],
  "history": [
@@ -1493,6 +1500,13 @@
    "action": "publish",
    "version": "20261204-2356",
    "replaced": "20261204-2303"
+  },
+  {
+   "at": "2026-12-05T15:52:33Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261205-1552",
+   "replaced": "20261204-2356"
   }
  ]
 }
