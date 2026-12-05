@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-05
 
+- The Aptify pull has come every weekday at 6 AM Eastern since Dec 1, 2026 (it was Mondays). The daily health check's Aptify Upload row now counts weekdays and warns after 2 weekdays without a load instead of 8 days, red after 5 instead of 14 (CN-185).
 - Health alerts now go to the Failure Watcher, which emails Jonna only when she needs to approve something (CN-180). The daily health check writes data/health-report.json with what isn't fine on it and on System Health; neither emails Jonna any more. System Health looks the same, with Health Report to the Failure Watcher in place of Last Alert Email.
 
 ## 2026-12-04
