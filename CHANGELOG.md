@@ -9,6 +9,10 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-06
 
+- Storage watch (CN-269): every data file Member 360 still saves is checked each morning against 700 KB (716,800 bytes, 70% of the save relay's 1 MB). One over the line shows red on System Health and fails the daily check so the Failure Watcher sees it; System Health's own Storage row uses the same line. The full text of logged emails is now kept in one file a day (it was one a week), so a busy week can't fill a file; older emails are still found.
+- The Outreach Planner's week no longer fades past days: their dates and Drop a Card Here were too faint to read on a weekday (found by running the browser checks with the clock set to Dec 31, CN-269).
+- The browser checks can run with the page's clock set to any date (CLOCK=…), and pass at a month-end and on Dec 31 (CN-269).
+
 - IIF lenders on the Membership Desk now come with the level their payments reach this cycle (Corporate from $1,000, Associate from $10,000, Executive from $20,000, Chair from $55,000; a partial payment counts at the level it reaches) instead of always Corporate, and with the number of their matching membership quotation from Aptify, plus a note when that quotation is at a different level. Help › The New IIF Members Email says who turns them on.
 - Accessibility: the list tabs on Targeted Lists, its year, New Members and Credit Unions choices, the two number boxes in Settings › Shared Rules and the stage steps on a record now have names screen readers read; past key dates on IIF Cycle are no longer faded (they have a dashed border instead) so they stay readable; the IIF timeline dots are markers rather than buttons; the check boxes in Settings › Shared Rules have a little more room. The browser checks now scan every page for accessibility problems and fail if they find one (CN-224).
 - DATA-INVENTORY.md lists the personal data Member 360 holds and how many people MISMO's 5-year rule would clear now (191, as counts only). Nothing was changed or cleared (CN-224).

@@ -1474,7 +1474,7 @@ details.sect > summary:focus-visible{outline:2px solid var(--sky);outline-offset
 @media(max-width:700px){.planner{grid-template-columns:1fr}}
 .pday{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:9px;min-height:170px;display:flex;flex-direction:column;gap:7px;transition:background .12s,border-color .12s}
 .pday.today{border-color:var(--sky);box-shadow:inset 0 3px 0 var(--sky);background:var(--surface)}
-.pday.past{opacity:.78}
+/* a past day is told apart by its muted day name, not by fading it: faded, its date and Drop a card here failed the contrast check on weekdays (found by the date-proof run at Dec 31, CN-269, Dec 6, 2026) */.pday.past .pd-h b{color:var(--ink-3)}
 .pday.catch{border-color:color-mix(in srgb,var(--bad) 45%,var(--border));box-shadow:inset 0 3px 0 var(--bad)}
 .pday.over{background:var(--accent-soft);border-color:var(--sky);border-style:dashed}
 .pd-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:0 2px 2px}
@@ -2309,10 +2309,10 @@ button.htile:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 #wk-plan .pday{transition:box-shadow .2s,border-color .2s,transform .2s}
 #wk-plan .pday:hover{box-shadow:0 10px 22px -16px rgba(13,49,76,.45)}
 #wk-plan .pday.m3w-today{border-color:#74bfeb;box-shadow:0 0 0 2px rgba(116,191,235,.35),0 12px 24px -16px rgba(13,49,76,.5)}
-#wk-plan .pday.m3w-past{opacity:.72}
+#wk-plan .pday.m3w-past .pd-h b{color:var(--ink-3)}
 .m3w-load{height:5px;border-radius:3px;background:var(--bg-2,#eef2f6);overflow:hidden;margin:6px 0 8px}
 .m3w-load i{display:block;height:100%;width:0;background:linear-gradient(90deg,#74bfeb,#0d314c);transition:width .7s cubic-bezier(.2,.8,.2,1)}
-.m3w-now{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#0d314c;border-radius:4px;padding:2px 6px}
+.pd-h .m3w-now{color:#fff;font-family:inherit}.m3w-now{margin-left:auto;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:#0d314c;border-radius:4px;padding:2px 6px}
 #wk-plan .pcard{transition:transform .15s,box-shadow .15s}
 #wk-plan .pcard:hover{transform:translateY(-2px);box-shadow:0 8px 16px -10px rgba(13,49,76,.5)}
 #wk-plan .pd-empty{transition:background .15s,border-color .15s}
@@ -4391,10 +4391,12 @@ function m360NewContacts(o,m){
   return add.length;}
 /* the whole email, thread and all, kept beside the touchpoint in a monthly file (mailfull-YYYY-MM); the touchpoint shows only the latest message (Jonna, Oct 29, 2026) */
 /* a file a week, not a month (Jonna, Nov 21, 2026): November filled the monthly file past what the relay can save in one piece; older emails stay in their monthly file and are still found */
-function m360FullKey(at){const s=String(at||new Date().toISOString());return "mailfull-"+s.slice(0,7)+"-w"+Math.ceil((parseInt(s.slice(8,10),10)||1)/7);}
+/* a file a day (CN-269, Dec 6, 2026): the first week of December reached 73% of the relay's limit in four days; emails saved before then stay in their weekly or monthly file and are still found */
+function m360FullKey(at){const s=String(at||new Date().toISOString());return "mailfull-"+s.slice(0,10);}
+function m360FullWeek(at){const s=String(at||new Date().toISOString());return "mailfull-"+s.slice(0,7)+"-w"+Math.ceil((parseInt(s.slice(8,10),10)||1)/7);}
 function m360SaveFull(tpId,text){if(!tpId||!text||!ACTV.rawDoc)return;try{ACTV.rawDoc(m360FullKey()+"/"+tpId).set({t:String(text).slice(0,40000),at:new Date().toISOString()}).catch(e=>console.error("full email",e));}catch(e){console.error("full email",e);}}
 async function m360ShowFull(t){const NL=String.fromCharCode(10);let txt="";
-  try{const t0=Date.parse(t.at||"")||Date.now();for(const k of [...new Set([0,1,2,3,4,5,6].map(n=>m360FullKey(new Date(t0+n*864e5).toISOString())).concat([0,5].map(n=>"mailfull-"+new Date(t0+n*864e5).toISOString().slice(0,7))))]){const s=await ACTV.rawDoc(k+"/"+t.id).get();if(s&&s.exists){txt=((typeof s.data==="function"?s.data():s.data)||{}).t||"";if(txt)break;}}}catch(e){console.error("full email",e);}
+  try{const t0=Date.parse(t.at||"")||Date.now();const dd=[0,1,2,3,4,5,6].map(n=>new Date(t0+n*864e5).toISOString()),day=dd.map(m360FullKey),old=dd.map(m360FullWeek).concat([0,5].map(n=>"mailfull-"+new Date(t0+n*864e5).toISOString().slice(0,7)));for(const k of [...new Set(t0>=Date.parse("2026-12-06T00:00:00Z")?day.concat(old):old.concat(day))]){const s=await ACTV.rawDoc(k+"/"+t.id).get();if(s&&s.exists){txt=((typeof s.data==="function"?s.data():s.data)||{}).t||"";if(txt)break;}}}catch(e){console.error("full email",e);}
   if(!txt){const de=Object.entries(M360.docs||{}).find(e=>e[1]&&e[1].tp===t.id);let d=de&&de[1];if(d&&d.m&&!d.m.body&&d.arch){const b=await m360ArchBody(de[0],d);d=Object.assign({},d,{m:Object.assign({},d.m,{body:b})})}if(d&&d.m)txt=[(d.m.fromName||d.m.from)?"From: "+(d.m.fromName||d.m.from):"",d.m.subject?"Subject: "+d.m.subject:"","",d.m.body||""].join(NL).trim();}
   let dl=document.getElementById("p360-full");if(dl)dl.remove();
   dl=h("dialog",{id:"p360-full",class:"p360-dlg","aria-label":"The full email"});const x=h("button",{type:"button",class:"p360-dlg-x","aria-label":"Close"},"×");x.addEventListener("click",()=>dl.close());
@@ -12545,9 +12547,9 @@ async function hlExtra(rows){
   try{const R=hlRuleChecks(),bad=R.filter(x=>!x.ok);HL.checks=R;
     rows.push({grp:"rules",key:"rule-checks",name:"Rule Checks",what:R.length+" made-up examples and data checks run through the same code the team uses",when:new Date().toISOString(),every:"Every check",
       level:bad.length?"bad":"ok",note:bad.length?bad.length+" failing: "+bad.map(x=>x.name).join("; "):"All "+R.length+" pass"});}catch(e){console.error("rule checks",e);}
-  try{if(hlIsAdmin()){const s=await hlStorage();const top=(s.files||[])[0];if(top){const pct=Math.round(top.len/940000*100);
-    rows.push({grp:"saves",key:"storage",name:"Storage",what:"Biggest data file against the relay's 1 MB save limit",when:s.at,every:"Every 6 hours",
-      level:top.bad||pct>=90?"bad":pct>=75?"warn":"ok",note:top.bad?top.n+" can't be read: it is over the relay's 1 MB":top.n+" is "+pct+"% full"});}}}catch(e){console.error("storage",e);}}
+  try{if(hlIsAdmin()){const s=await hlStorage();const top=(s.files||[])[0];if(top){/* storage watch (CN-269, Jonna, Dec 6, 2026): red over 716,800 bytes, 70% of the relay's 1 MB, the same line as the daily check on GitHub */const LINE=716800,kb=Math.round(top.len/1024);
+    rows.push({grp:"saves",key:"storage",name:"Storage",what:"Biggest data file against 700 KB (716,800 bytes, 70% of the relay's 1 MB save limit)",when:s.at,every:"Every 6 hours",
+      level:top.bad||top.len>LINE?"bad":top.len>0.85*LINE?"warn":"ok",note:top.bad?top.n+" can't be read: it is over the relay's 1 MB":top.n+" is "+kb.toLocaleString()+" KB"+(top.len>LINE?", over the 700 KB line":" of the 700 KB line")});}}}catch(e){console.error("storage",e);}}
 {const _hp=hlPaint;hlPaint=function(){_hp.apply(this,arguments);const sec=$("v-health");if(!sec||sec.hidden)return;
   let box=$("hl-rules");if(!box){box=h("div",{class:"hl-card",id:"hl-rules",style:"margin-top:14px"});sec.appendChild(box);
     const st=document.createElement("style");st.textContent="#v-health .hl-cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 18px;margin-top:4px}#v-health .hl-c{display:grid;grid-template-columns:12px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}#v-health .hl-c .x{font-size:11.5px;color:var(--bad);margin-top:2px}";document.head.appendChild(st);}

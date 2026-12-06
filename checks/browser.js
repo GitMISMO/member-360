@@ -4,6 +4,9 @@
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
 //   ONLY=accessibility npm test                                             runs only the checks whose name has that word
+//   CLOCK=2026-12-31T16:00:00Z npm test                                     runs them with the page's clock set to that time
+// Date-proof (CN-269, Dec 6, 2026): no check may depend on today's date. Page Checks runs them as they are, then with
+// the page's clock at a month-end and at Dec 31 (CLOCK); the made-up records keep their own fixed dates.
 // Opens the page in a headless browser with a pretend sign-in and a pretend save relay holding two made-up
 // companies, so nothing real is read or changed and nothing reaches MISMO. The shared Back-button helper
 // (resources.mismo.org/assets/back.js) is served as it is live; MISMO_BACK=<file> tries a local copy instead.
@@ -51,6 +54,11 @@ const MM_ROUTES = {
 
 let BACK = null;
 const HITS = {};
+/* CLOCK: the page's clock starts at this time and runs on from there (Playwright's clock); OFFSET moves any time this
+   script hands the page (the 429's reset time) onto the page's clock */
+const CLOCK = process.env.CLOCK ? Date.parse(process.env.CLOCK) : 0;
+if (process.env.CLOCK && !CLOCK) { console.error('CLOCK must be a date and time, for example 2026-12-31T16:00:00Z'); process.exit(2); }
+let OFFSET = 0;
 async function backJs() {
   if (BACK !== null) return BACK;
   if (process.env.MISMO_BACK) BACK = fs.readFileSync(process.env.MISMO_BACK, 'utf8');
@@ -70,6 +78,7 @@ function liveCopy(t) {
 async function open(browser, opt) {
   opt = opt || {};
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  if (CLOCK) { OFFSET = CLOCK - Date.now(); await page.clock.install({ time: new Date(CLOCK) }); }
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
   const back = await backJs();
@@ -118,7 +127,7 @@ async function check(name, fn) {
 function expect(c, msg) { if (!c) throw new Error(msg); }
 
 (async () => {
-  console.log('Member 360 browser checks on ' + path.relative(ROOT, FILE));
+  console.log('Member 360 browser checks on ' + path.relative(ROOT, FILE) + (CLOCK ? ', the page\'s clock at ' + new Date(CLOCK).toISOString() : ''));
   const browser = await chromium.launch();
 
   /* 1. The browser's Back button: it closes what is open, then goes to the last page you were on (CN-033) */
@@ -211,7 +220,7 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
       if (m !== 'PUT' || name !== 'zcn117') { if (Date.now() < limitUntil) LOG.push({ t: Date.now(), m, name, during: true }); return null; }
       LOG.push({ t: Date.now(), m, name });
       if (!limitUntil) { limitUntil = Date.now() + 4000;
-        return { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(limitUntil).toISOString() }) }; }
+        return { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded', resetAt: new Date(limitUntil + OFFSET).toISOString() }) }; }
       STORE.zcn117 = JSON.parse(req.postData()).content;
       return { contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 's1' }) };
     };

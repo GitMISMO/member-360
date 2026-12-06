@@ -26,7 +26,7 @@ the sales pipeline, renewals, certifications, webinars, summits, logos and email
 |---|---|
 | Kelly Bradshaw (Director of Strategic Growth) | Prospects, pipeline, renewals, targeted email lists |
 | Amy Moses | Memberships, renewals, playbook emails |
-| Brian Vieaux (possibly) | Memberships |
+| Brian Vieaux | Memberships; his emails from Member 360 go from his own mailbox (Send As, Nov 20, 2026) |
 | Jonna Critchley (admin) | Everything, plus Settings, the Issues Log and System Health |
 | Everyone else on staff | View only |
 
@@ -47,11 +47,11 @@ Membership Stats, Monthly Report, Membership Desk (link), IIF Cycle, Logo Review
 | Test copy | https://resources.mismo.org/member-360/test/ (file `test/index.html`). Reads the real data, saves nothing, sends no email. Every change goes here first. |
 | Published versions | `releases/` (every version ever made live, never deleted) and `releases/index.json` (the list, plus the publish and rollback history) |
 | Publishing tools | `tools/test_copy.py`, `tools/publish.py`, `tools/page_checks.js`, `tools/test-copy-head.txt`, `tools/test-copy-tail.txt` |
-| Browser checks | `checks/browser.js` (run `npm install && npx playwright install chromium && npm test` in `checks/`): opens the test copy in a headless browser with a pretend sign-in, a pretend relay and two made-up companies. Page Checks and Publish a Version both run it. Its fourth check (CN-132) serves made-up library and regulator files from MISMO Media's folder. Its fifth (CN-224) is the accessibility scan: axe-core's WCAG 2.2 A and AA rules (labels and names, contrast, keyboard use) on every page in the left menu and every tab of a company's record, with the page opened as it is live (editing on, still only the pretend relay) so controls the test copy disables are scanned too, plus Tab reaching the left menu and Enter opening a page; it fails on any problem and lists each one. `ONLY=accessibility npm test` runs just that check. |
+| Browser checks | `checks/browser.js` (run `npm install && npx playwright install chromium && npm test` in `checks/`; `CLOCK=2026-12-31T16:00:00Z npm test` runs them with the page's clock at that time, CN-269: no check may depend on today's date, so run them at a month-end and at Dec 31 after changing anything date-related; the made-up records carry fixed dates): opens the test copy in a headless browser with a pretend sign-in, a pretend relay and two made-up companies. Page Checks and Publish a Version both run it. Its fourth check (CN-132) serves made-up library and regulator files from MISMO Media's folder. Its fifth (CN-224) is the accessibility scan: axe-core's WCAG 2.2 A and AA rules (labels and names, contrast, keyboard use) on every page in the left menu and every tab of a company's record, with the page opened as it is live (editing on, still only the pretend relay) so controls the test copy disables are scanned too, plus Tab reaching the left menu and Enter opening a page; it fails on any problem and lists each one. `ONLY=accessibility npm test` runs just that check. |
 | Other pages in this repo | `apply/` (the membership application form; on a screen 720px wide or narrower, the mx-style and mx-script block at the end of the page turns it into the phone version: step header, Back and Continue bar, swipe between steps, levels carousel, contact checks, confetti on submit. That block only reads and clicks the form's own controls, so changes to fields or sending belong in the form itself), `applied/` (Member Setup, after applying), `meet.html` (Schedule a Membership Engagement Meeting), `outlook/` (the Outlook add-in for logging emails from classic Outlook), `badges/` (member and champion badges), `mismo-logo-email.png` |
 | Change log | `CHANGELOG.md`: one line per change people would notice, newest first |
 | Member data | The **private** repo `GitMISMO/member-360-data`, folder `data/`. Never in this repo. |
-| Save relay | `https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/member-360/…`, project key **`member-360`**. The one door to `member-360-data`: it checks who is signed in. `…/member-360/data/<name>` reads and saves a data file, and `…/member-360/file/<path>` reads any file, such as a logo or the weekly Aptify workbook. Perry Williams owns the relay (`relay-config`). |
+| Save relay | `https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/member-360/…`, project key **`member-360`**. The one door to `member-360-data`: it checks who is signed in. `…/member-360/data/<name>` reads and saves a data file, and `…/member-360/file/<path>` reads any file, such as a logo or the weekly Aptify workbook. Jonna runs the relay (`relay-config`) since Dec 2, 2026 (Perry Williams before). |
 | Technical guide (Claude Doc) | https://claude.ai/artifact/UJDU19Nwhz2TzQwKqvkjrV: runbook and background |
 | Connections Map (Claude Doc) | https://claude.ai/artifact/UcBYh3aakukXcjYvjnWBY7: the contract for every hand-off |
 
@@ -70,6 +70,16 @@ arrives only after sign-in.
 - Large collections are saved in numbered parts (`name-0.json`, `name-1.json`…) with an index, and the Aptify
   data is split into its own files (`aptify-main`, `aptify-terms`, `aptify-ordermap`), because **the relay saves at
   most about 1 MB a file**. System Health › Storage watches this.
+- **Storage watch (CN-269, approved by Jonna, Dec 6, 2026).** Every data file Member 360 still saves, numbered parts
+  included, must stay under 716,800 bytes (70% of the relay's 1 MB). The Daily Health Check (`scripts/m360_health.py`)
+  measures every `.json` under `data/` as it sits in the repository: one over the line is red on System Health (Daily
+  Check on GitHub) and fails the run with the file's name and size, so the Failure Watcher picks it up. It leaves out
+  MISMO Money's `mismo-money-*` files and files that can't grow any more: named for a month, week or day that is over
+  (`-YYYY-MM`, `-YYYY-MM-wN`, `-YYYY-MM-DD`), and anything unchanged for
+  14 days (the retired library and license uploads, the first member list's parts, parts no index points to); those
+  are only named in the note. The page's own Storage row uses the same line. A log that only grows rolls into one file
+  per period (`actlog-YYYY-MM`, `mailarch-YYYY-MM-wN`, `mailfull-YYYY-MM-DD`); if a file nears the line, split it
+  into parts or a shorter period, and keep its readers looking in the old files.
 - `data/aptify-pull/<date>.xlsx`: every Aptify workbook, one each weekday since Dec 1, 2026 (archive).
 - `data/logos/`: company logos.
 - `scripts/`: the Python behind the scheduled jobs. `.github/workflows/`: the jobs themselves (below).
@@ -155,6 +165,12 @@ GitHub's clock is UTC and doesn't change for daylight saving, so a job runs an h
 
 The public feeds are written to `GitMISMO.github.io` with the repository secret `DIRECTORY_PUBLISH_TOKEN`. Secrets
 live only in GitHub's settings, never in a file.
+Every job that reads and writes only `member-360-data` uses the repository's built-in key (`GITHUB_TOKEN`, with only
+the permissions its `permissions:` block names), not a personal key (CN-269, checked Dec 6, 2026). Personal keys are
+kept only where a job touches another repository: `DIRECTORY_PUBLISH_TOKEN` (Website Champions and both Member Directory
+jobs, to GitMISMO.github.io) and `DESK_DATA_KEY` (Membership Application PDFs, to membership-desk-data). A save made
+with the built-in key starts no other job, which is why Morning Refresh starts Website Champions and Member Directory
+Members itself with `gh workflow run` (`actions: write`).
 
 In **this** repo: **Page Checks** (every save of a page) and **Publish a Version** (by hand, above).
 
@@ -274,7 +290,7 @@ something is saved)
 **Who can do what**
 
 - Roles are set per person in People & Access: Admin and Staff can change records, View is read-only.
-- Only Amy, Kelly and possibly Brian work memberships; everyone else views.
+- Only Amy, Kelly and Brian work memberships; everyone else views.
 - System Health and the Issues Log are for Jonna. Keep the Issues Log off the team's Home page.
 
 **Membership**
@@ -492,7 +508,7 @@ In a contact's edit form, No Longer with This Company calls `ctFormer(o,p,box)`.
 
 ## Forwarded Email Files Kept Small (Nov 21, 2026)
 
-The relay saves and reads back a file of about 1 MB at most. The whole text of a logged 360@ email goes in `mailfull-YYYY-MM-wN` (one file a week; older emails stay in their monthly `mailfull-YYYY-MM` file and `m360ShowFull` looks in both). `data/mailin` (written by the 360 Mailbox flow) keeps every forwarded email; once a logged or skipped email is two days old (by `received`; a week until Dec 5, 2026, when a burst of renewal replies took mailin to 77% of the limit), `m360Archive` copies its `m.body` to `mailarch-YYYY-MM-wN` and then clears it from mailin, marking the email `arch` with that file name. It runs at most once a day per person, 30 seconds after `m360Run`, up to 150 emails a run, and re-reads mailin before saving so nothing the flow just added is lost. `m360ShowMail` and `m360ShowFull` load the text back with `m360ArchBody`. Emails that still need a company are never archived. The mailin stubs still grow by about 4 KB a day, so check the file size every few months.
+The relay saves and reads back a file of about 1 MB at most. The whole text of a logged 360@ email goes in `mailfull-YYYY-MM-DD` (one file a day since Dec 6, 2026, CN-269: the first week of December reached 73% of the limit in four days; older emails stay in their weekly `mailfull-YYYY-MM-wN` or monthly `mailfull-YYYY-MM` file and `m360ShowFull` looks in all three). `data/mailin` (written by the 360 Mailbox flow) keeps every forwarded email; once a logged or skipped email is two days old (by `received`; a week until Dec 5, 2026, when a burst of renewal replies took mailin to 77% of the limit), `m360Archive` copies its `m.body` to `mailarch-YYYY-MM-wN` and then clears it from mailin, marking the email `arch` with that file name. It runs at most once a day per person, 30 seconds after `m360Run`, up to 150 emails a run, and re-reads mailin before saving so nothing the flow just added is lost. `m360ShowMail` and `m360ShowFull` load the text back with `m360ArchBody`. Emails that still need a company are never archived. The mailin stubs still grow by about 4 KB a day, so check the file size every few months.
 
 
 The relay refuses a single save that takes too much out of a file at once (a safety rule), so `m360Archive` clears two emails a save with a short pause, re-reading mailin each time, and stops for the day if a save is still refused after three tries. It also marks its daily run before starting, so a refusal never repeats all day (Jonna chose this over changing the relay, Nov 21, 2026). Archive copies are saved under `m360ArchId(id)` because mailin ids contain a slash.

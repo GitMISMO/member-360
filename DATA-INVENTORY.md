@@ -19,7 +19,7 @@ with a MISMO sign-in). None is in this repository or the page.
 | Downloads and sign-ups | name, email, company, title, date | `data/engage-licdl*.json` (license downloads), `engage-hldl*.json` (MISMO Connect library), `engage-hllog-0.json` (MISMO Connect sign-ups), `engage-webreg.json` (webinar registrants) |
 | Work with members | names and emails in notes and summaries | `data/touchpoints.json`, `prospects.json`, `deals.json`, `issues.json`, `champions.json` |
 | Applications | applicant's name, email, phone, address | `data/applications.json`, `data/application-pdfs/*.pdf` |
-| Email | senders, recipients, text | `data/mailin.json`, `mailarch-*.json`, `mailfull-*.json` (forwarded emails), `outbox*.json` (emails sent) |
+| Email | senders, recipients, text | `data/mailin.json`, `mailarch-*.json`, `mailfull-*.json` (forwarded emails; one file a day since Dec 6, 2026), `outbox*.json` (emails sent) |
 | Staff | MISMO staff names and emails (who did what) | `data/actlog-*.json`, `settings.json`, `templates.json`, and "by" on every record |
 | Money (not covered by the rule) | payer company and name | `data/mismo-money-paid*.json`, `mismo-money-square.json` (written by MISMO Money) |
 | Membership Desk counts and to-dos | names of new Sole members | `desk/*.json` |
