@@ -1,5 +1,5 @@
 {
- "live": "20261206-1714",
+ "live": "20261206-2208",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -791,6 +791,13 @@
    "savedAt": "2026-12-06T17:14:56Z",
    "by": "jycritchley",
    "how": "published from the test copy: IIF lenders go to the Membership Desk with level paid and membership quotation"
+  },
+  {
+   "version": "20261206-2208",
+   "sha256": "755efde35995db950662312ff5ffe73fda235ea961415c6fcadf68305834d43e",
+   "savedAt": "2026-12-06T22:08:21Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: CN-310: CMSPs and AMSPs from the CMS; page errors to the health report"
   }
  ],
  "history": [
@@ -1577,6 +1584,13 @@
    "action": "publish",
    "version": "20261206-1714",
    "replaced": "20261206-1447"
+  },
+  {
+   "at": "2026-12-06T22:08:21Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261206-2208",
+   "replaced": "20261206-1714"
   }
  ]
 }
