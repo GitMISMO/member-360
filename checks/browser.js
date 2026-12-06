@@ -322,7 +322,7 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     expect(cp.ok && cp.n === 2, 'the CMS list should be read: ' + JSON.stringify(cp));
     expect(cp.alpha.length === 1 && cp.alpha[0].name === 'Pat Example' && cp.alpha[0].cert === 'CMSP', 'Pat Example should be a CMSP on Alpha: ' + JSON.stringify(cp));
     expect(cp.no.includes('Dana Nowhere'), 'someone at a company with no record should wait in the Issues Log: ' + JSON.stringify(cp));
-    await P.evaluate(() => { setTimeout(() => { throw new Error('Made-up check error'); }, 0); setTimeout(() => { throw new Error('Script error.'); }, 0); });
+    await P.evaluate(() => { for (const t of ['Made-up check error', 'Script error.']) { const x = document.createElement('script'); x.textContent = 'throw new Error(' + JSON.stringify(t) + ')'; document.body.appendChild(x); x.remove(); } }); /* a script tag, not a timer: works with the page clock moved (CLOCK) */
     await P.waitForFunction(() => window.__m360Health.errs().some(x => x.kind === 'page'), null, { timeout: 20000 }).catch(() => {});
     const pageSaved = () => saved.map(c => Object.entries((c && c.docs) || {})).flat().filter(([k, v]) => /^health\/e/.test(k) && v && v.kind === 'page').map(([, v]) => v);
     for (let i = 0; i < 40 && !pageSaved().length; i++) await P.waitForTimeout(500); /* the relay saves in batches */
