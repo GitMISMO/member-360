@@ -88,6 +88,7 @@ async function open(browser, opt) {
     if (opt.relay && u.includes('lambda-url')) { const a = await opt.relay(r.request(), u); if (a) return r.fulfill(a); }
     if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION });
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: back });
+    if (opt.extra) { const x = Object.keys(opt.extra).find(k => u.split('?')[0].endsWith(k)); if (x) return r.fulfill({ contentType: 'application/json', body: JSON.stringify(opt.extra[x]) }); }
     if (u.includes(RELAY) && r.request().method() === 'GET') {
       const name = decodeURIComponent(u.split(RELAY)[1].split('?')[0]);
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(STORE[name] ? { data: STORE[name], sha: 's0' } : { data: null }) });
@@ -302,7 +303,44 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     await P.close();
   });
 
-  /* 5. Accessibility (CN-224): every page in the left menu and every tab of a company's record pass axe-core's
+  /* 5. CN-310: Member 360 takes the CMSPs and AMSPs from the CMS's public list instead of the uploaded register
+     (cms-amsp-register), and an error on someone's screen is saved to the health log as kind "page" and shows on System
+     Health as Page Errors, Last 7 Days, so it reaches the health report (m360-errs). All made up. */
+  await check('CMSPs and AMSPs from the CMS, and page errors to the health report (CN-310)', async () => {
+    const CERT = { updated: '2026-12-01', programs: { CMSP: { title: 'Current CMSPs', count: 1, people: [{ name: 'Pat Example', company: 'Alpha Test Lending' }] },
+      AMSP: { title: 'Current AMSPs', count: 1, people: [{ name: 'Dana Nowhere', company: 'No Such Test Company' }] } } };
+    const saved = [];
+    const relay = async (req, u) => {
+      const name = u.includes(RELAY) ? decodeURIComponent(u.split(RELAY)[1].split('?')[0]) : '';
+      if (req.method() !== 'PUT' || name !== 'health') return null;
+      const c = JSON.parse(req.postData()).content; STORE.health = c; saved.push(c);
+      return { contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 's' + saved.length }) };
+    };
+    const s = await open(browser, { live: true, relay, extra: { '/certified/individuals.json': CERT } }), P = s.page;
+    await P.waitForFunction(() => window.__m360Cert && window.__m360Cert.of('tst-alpha').length, null, { timeout: 30000 }).catch(() => {});
+    const cp = await P.evaluate(() => { const c = window.__m360Cert; return Object.assign({ alpha: c.of('tst-alpha'), no: c.unmatched() }, c.cms()); });
+    expect(cp.ok && cp.n === 2, 'the CMS list should be read: ' + JSON.stringify(cp));
+    expect(cp.alpha.length === 1 && cp.alpha[0].name === 'Pat Example' && cp.alpha[0].cert === 'CMSP', 'Pat Example should be a CMSP on Alpha: ' + JSON.stringify(cp));
+    expect(cp.no.includes('Dana Nowhere'), 'someone at a company with no record should wait in the Issues Log: ' + JSON.stringify(cp));
+    await P.evaluate(() => { setTimeout(() => { throw new Error('Made-up check error'); }, 0); setTimeout(() => { throw new Error('Script error.'); }, 0); });
+    await P.waitForFunction(() => window.__m360Health.errs().some(x => x.kind === 'page'), null, { timeout: 20000 }).catch(() => {});
+    const pageSaved = () => saved.map(c => Object.entries((c && c.docs) || {})).flat().filter(([k, v]) => /^health\/e/.test(k) && v && v.kind === 'page').map(([, v]) => v);
+    for (let i = 0; i < 40 && !pageSaved().length; i++) await P.waitForTimeout(500); /* the relay saves in batches */
+    const pe = pageSaved();
+    expect(pe.length === 1 && /Made-up check error/.test(pe[0].msg) && pe[0].where && pe[0].by, 'one page error (not the bare "Script error.") should be saved with where and who: ' + JSON.stringify(pe));
+    const rows = (await P.evaluate(() => window.__m360Health.check())).filter(r => /page-errors|cms-cmsp-amsp|saves-failed/.test(r[0]));
+    const pr = rows.find(r => r[0] === 'page-errors') || [], cr = rows.find(r => r[0] === 'cms-cmsp-amsp') || [], sr = rows.find(r => r[0] === 'saves-failed') || [];
+    expect(pr[1] === 'warn' && /1 error/.test(pr[2]) && /Made-up check error/.test(pr[2]), 'System Health should show Page Errors in yellow: ' + JSON.stringify(rows));
+    expect(sr[1] === 'ok', 'a page error is not a failed save: ' + JSON.stringify(rows));
+    expect(cr[1] === 'ok' && /2 people/.test(cr[2]), 'System Health should have the CMS CMSPs and AMSPs row: ' + JSON.stringify(rows));
+    /* health/main itself isn't saved here: the page holds it back while sources are still loading (HL.miss), which the
+       pretend relay always leaves; a yellow row is exactly what goes into health/main and the health report */
+    const other = s.errs.filter(e => !/Made-up check error|Script error/.test(e));
+    expect(!other.length, 'Page errors:\n' + other.join('\n'));
+    await P.close();
+  });
+
+  /* 6. Accessibility (CN-224): every page in the left menu and every tab of a company's record pass axe-core's
      WCAG 2.2 A and AA rules (labels, contrast, keyboard use), and the left menu works from the keyboard alone */
   await check('Accessibility scan: every page and a company record (labels, contrast, keyboard use)', async () => {
     /* opened as it would be live (editing on, still only the pretend relay), so controls the test copy disables are scanned too */

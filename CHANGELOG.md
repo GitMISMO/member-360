@@ -9,6 +9,8 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-06
 
+- Certified Professionals (CMSPs and AMSPs) on each record now come from the CMS, which has kept them since Oct 27, 2026, instead of the uploaded AMSP and CMSP register; System Health has a CMS CMSPs and AMSPs row (CN-310, cms-amsp-register).
+- Errors on someone's screen are noted on System Health as Page Errors, Last 7 Days, and go into the morning health report the Failure Watcher reads (CN-310, m360-errs).
 - Storage watch (CN-269): every data file Member 360 still saves is checked each morning against 700 KB (716,800 bytes, 70% of the save relay's 1 MB). One over the line shows red on System Health and fails the daily check so the Failure Watcher sees it; System Health's own Storage row uses the same line. The full text of logged emails is now kept in one file a day (it was one a week), so a busy week can't fill a file; older emails are still found.
 - The Outreach Planner's week no longer fades past days: their dates and Drop a Card Here were too faint to read on a weekday (found by running the browser checks with the clock set to Dec 31, CN-269).
 - The browser checks can run with the page's clock set to any date (CLOCK=…), and pass at a month-end and on Dec 31 (CN-269).
