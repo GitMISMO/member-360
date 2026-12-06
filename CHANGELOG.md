@@ -7,6 +7,11 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-06
+
+- Accessibility: the list tabs on Targeted Lists, its year, New Members and Credit Unions choices, the two number boxes in Settings › Shared Rules and the stage steps on a record now have names screen readers read; past key dates on IIF Cycle are no longer faded (they have a dashed border instead) so they stay readable; the IIF timeline dots are markers rather than buttons. The browser checks now scan every page for accessibility problems and fail if they find one (CN-224).
+- DATA-INVENTORY.md lists the personal data Member 360 holds and how many people MISMO's 5-year rule would clear now (191, as counts only). Nothing was changed or cleared (CN-224).
+
 ## 2026-12-05
 
 - Team HQ's people list is now saved only in pieces: the old single list is no longer written in the index, because Team HQ reads the pieces (CN-214).

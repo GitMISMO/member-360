@@ -1,5 +1,6 @@
 // Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026; MyMISMO touchpoints, CN-107, Nov 28, 2026;
-// GitHub's hourly limit, CN-117, Nov 29, 2026; library downloads and FRAME regulators from MISMO Media, CN-132, Dec 1, 2026). Run from this folder:
+// GitHub's hourly limit, CN-117, Nov 29, 2026; library downloads and FRAME regulators from MISMO Media, CN-132, Dec 1, 2026;
+// an accessibility scan of every page with axe-core, CN-224, Dec 6, 2026). Run from this folder:
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
 // Opens the page in a headless browser with a pretend sign-in and a pretend save relay holding two made-up
@@ -94,6 +95,17 @@ async function open(browser, opt) {
   await page.waitForFunction(() => !document.getElementById('m3o'), null, { timeout: 80000 });
   await page.waitForTimeout(1500);
   return { page, errs };
+}
+
+/* the accessibility scan (CN-224): axe-core's WCAG 2.2 A and AA rules, which cover labels and names, colour contrast
+   and keyboard use (focusable controls, tab order, roles), on whatever is showing */
+const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+async function axeScan(P, where, found) {
+  if (!(await P.evaluate(() => !!window.axe))) await P.evaluate(AXE);
+  const r = await P.evaluate(tags => window.axe.run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] }), AXE_TAGS);
+  for (const v of r.violations) for (const n of v.nodes)
+    found.push(where + ': ' + v.id + ' (' + v.help + ') at ' + n.target.join(' ') + '  ' + n.html.slice(0, 160));
 }
 
 const results = [];
@@ -275,6 +287,35 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     await P.waitForFunction(() => /MISMO Connect Library Downloads/.test((document.getElementById('v-health') || {}).textContent || ''), null, { timeout: 150000 }).catch(() => {});
     const hl = await P.evaluate(() => (document.getElementById('v-health') || {}).textContent || '');
     expect(/MISMO Connect Library Downloads/.test(hl) && /MISMO Media FRAME Regulators/.test(hl) && /2 regulators at 1 agency/.test(hl), 'System Health should have the library and regulators rows: ' + JSON.stringify(hl.match(/.{0,30}(MISMO Connect Library|FRAME Regulators).{0,300}/g)));
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+  });
+
+  /* 5. Accessibility (CN-224): every page in the left menu and every tab of a company's record pass axe-core's
+     WCAG 2.2 A and AA rules (labels, contrast, keyboard use), and the left menu works from the keyboard alone */
+  await check('Accessibility scan: every page and a company record (labels, contrast, keyboard use)', async () => {
+    const s = await open(browser), P = s.page, found = [];
+    const tabs = await P.$$eval('.hq nav button[data-hq]', b => b.map(x => x.dataset.hq));
+    expect(tabs.length >= 10, 'the left menu should list the pages: ' + JSON.stringify(tabs));
+    for (const t of tabs) { await P.click('.hq nav button[data-hq="' + t + '"]'); await P.waitForTimeout(1200); await axeScan(P, 'page ' + t, found); }
+    await P.click('.hq nav button[data-hq="members"]'); await P.waitForTimeout(1200);
+    await P.click('#v-members .rowbtn[data-k="tst-alpha"]'); await P.waitForTimeout(1500);
+    await axeScan(P, 'record', found);
+    for (const t of await P.$$eval('#m360-pane .p360-tab[data-tab]', b => b.map(x => x.dataset.tab))) {
+      await P.click('#m360-pane .p360-tab[data-tab="' + t + '"]'); await P.waitForTimeout(700); await axeScan(P, 'record tab ' + t, found); }
+    await P.click('#m360-pane-x'); await P.waitForTimeout(600);
+    /* keyboard: Tab reaches the left menu, and Enter opens a page */
+    await P.click('.hq nav button[data-hq="home"]'); await P.waitForTimeout(1000);
+    await P.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
+    let onNav = '';
+    for (let i = 0; i < 60 && !onNav; i++) { await P.keyboard.press('Tab');
+      onNav = await P.evaluate(() => { const a = document.activeElement; return a && a.matches('.hq nav button[data-hq]') ? a.dataset.hq : ''; }); }
+    expect(onNav, 'pressing Tab should reach the left menu');
+    await P.evaluate(() => document.querySelector('.hq nav button[data-hq="help"]').focus());
+    await P.keyboard.press('Enter'); await P.waitForTimeout(1000);
+    const cur = await P.evaluate(() => ((document.querySelector('.hq nav button[data-hq][aria-current]') || {}).dataset || {}).hq || '');
+    expect(cur === 'help', 'Enter on Help in the left menu should open Help: ' + cur);
+    expect(!found.length, found.length + ' accessibility problem' + (found.length === 1 ? '' : 's') + ':\n' + found.slice(0, 40).join('\n'));
     expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
     await P.close();
   });

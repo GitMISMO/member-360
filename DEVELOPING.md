@@ -47,7 +47,7 @@ Membership Stats, Monthly Report, Membership Desk (link), IIF Cycle, Logo Review
 | Test copy | https://resources.mismo.org/member-360/test/ (file `test/index.html`). Reads the real data, saves nothing, sends no email. Every change goes here first. |
 | Published versions | `releases/` (every version ever made live, never deleted) and `releases/index.json` (the list, plus the publish and rollback history) |
 | Publishing tools | `tools/test_copy.py`, `tools/publish.py`, `tools/page_checks.js`, `tools/test-copy-head.txt`, `tools/test-copy-tail.txt` |
-| Browser checks | `checks/browser.js` (run `npm install && npx playwright install chromium && npm test` in `checks/`): opens the test copy in a headless browser with a pretend sign-in, a pretend relay and two made-up companies. Page Checks and Publish a Version both run it. Its fourth check (CN-132) serves made-up library and regulator files from MISMO Media's folder. |
+| Browser checks | `checks/browser.js` (run `npm install && npx playwright install chromium && npm test` in `checks/`): opens the test copy in a headless browser with a pretend sign-in, a pretend relay and two made-up companies. Page Checks and Publish a Version both run it. Its fourth check (CN-132) serves made-up library and regulator files from MISMO Media's folder. Its fifth (CN-224) is the accessibility scan: axe-core's WCAG 2.2 A and AA rules (labels and names, contrast, keyboard use) on every page in the left menu and every tab of a company's record, plus Tab reaching the left menu and Enter opening a page; it fails on any problem and lists each one. |
 | Other pages in this repo | `apply/` (the membership application form; on a screen 720px wide or narrower, the mx-style and mx-script block at the end of the page turns it into the phone version: step header, Back and Continue bar, swipe between steps, levels carousel, contact checks, confetti on submit. That block only reads and clicks the form's own controls, so changes to fields or sending belong in the form itself), `applied/` (Member Setup, after applying), `meet.html` (Schedule a Membership Engagement Meeting), `outlook/` (the Outlook add-in for logging emails from classic Outlook), `badges/` (member and champion badges), `mismo-logo-email.png` |
 | Change log | `CHANGELOG.md`: one line per change people would notice, newest first |
 | Member data | The **private** repo `GitMISMO/member-360-data`, folder `data/`. Never in this repo. |
@@ -93,7 +93,7 @@ arrives only after sign-in.
    - the page safety list (Content-Security-Policy) is there
    - `index.html` is a published version
    - the test copy can be published
-   - the browser checks pass on the test copy (`checks/browser.js`, its own job: the Back button, MyMISMO touchpoints, a forced GitHub rate limit that must keep a save and send it after, and the library downloads and FRAME regulators from MISMO Media, CN-132)
+   - the browser checks pass on the test copy (`checks/browser.js`, its own job: the Back button, MyMISMO touchpoints, a forced GitHub rate limit that must keep a save and send it after, and the library downloads and FRAME regulators from MISMO Media, CN-132, and the accessibility scan of every page, CN-224)
 
    If it fails, GitHub emails whoever saved. Fix it before going on.
 4. **Try it** at https://resources.mismo.org/member-360/test/ (GitHub Pages takes about a minute). Check the browser
@@ -396,6 +396,8 @@ rule that reads a source, list it in `HL_RULE_SRC`; when the checks start readin
 - Every published version kept in `releases/`, with one-button rollback.
 - Version stamp on the page, and a reload bar when a newer version is out.
 - System Health, the Daily Health Check on GitHub, and the Issues Log.
+- Accessibility scan in the browser checks (CN-224, Dec 6, 2026): a new page, tab, button or field must have a name, readable contrast and work from the keyboard, or Page Checks fails. Name every control (a visible `<label>` or `aria-label`), don't fade text with opacity, and use `role="tab"` with `aria-selected`, not `aria-pressed`.
+- Data inventory: `DATA-INVENTORY.md` (CN-224) lists the personal data Member 360 holds and what MISMO's retention rule (5 years without activity) would clear; `tools/data-inventory-count.py` in member-360-data recounts it, read only. Nothing is cleared until Jonna has seen the list and approved a clean-up job. Update the inventory when a new kind of personal data is added.
 - Page safety list (Content-Security-Policy). If you add a new place the page loads code from or sends data to, add
   it to the list in the test copy; it goes live with the next publish.
 - Archive, never delete: build anything that removes records so it sets them aside where they can be brought back,
