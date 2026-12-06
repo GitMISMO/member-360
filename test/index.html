@@ -13140,6 +13140,7 @@ if(typeof hlExtra==="function"){const _hr=hlExtra;hlExtra=async function(rows){a
    company, aptifyId, count]], from, to}), so the record's section, the Activity Snapshot and the benefits line read it unchanged.
    Matching (dlIndex): the person's Aptify ID to their Aptify company (aptify/libp, saved at each weekly Aptify load from the All
    Contacts sheet for the people in the feed; then the webinar registrants and the MISMO Connect login list), then the company name.
+   Since Dec 6, 2026 (CN-334) a month too big for one file comes in parts, listed in index.json months[].parts (libParts).
    Member 360 never writes MISMO Media's files. */
 const LIB_DIR="/media-member-360/file/data/member-360/library/",LIB_ST={at:"",ok:null,no:false,err:"",updated:"",from:"",to:"",months:0,rows:0,dl:0},LIB_M={};
 let LIB=null,LIB_UP=null,LIB_HL=null,LIBP=null,LIBP_FOR=null,LIBP_READY=false;
@@ -13167,6 +13168,11 @@ function libRows(d){const cols=Array.isArray(d&&d.cols)&&d.cols.length?d.cols.ma
     const dt=String(x[iD]||"").slice(0,10),who=String(x[iN]||"").trim();if(!dt||!who)return;
     out.push([dt,String(x[iL]||"").trim(),String(x[iT]||"").trim(),who,String(x[iC]||"").trim(),libId(x[iI]),Math.max(1,Number(x[iK])||1)]);});
   return out;}
+/* the files to read for a month (CN-316/CN-334, Dec 6, 2026): index.json months[].parts, ['<YYYY-MM>.json'] when the month fits,
+   else ['<YYYY-MM>-1.json', '<YYYY-MM>-2.json', ...] (each part the month file's shape plus part and parts, rows oldest first);
+   all parts are read and their rows joined, in order. No parts (an older index): the whole <YYYY-MM>.json, as before. */
+function libParts(m){const mo=String(m.month),ok=f=>typeof f==="string"&&f.indexOf(mo)===0&&/^\d{4}-\d{2}(-\d+)?\.json$/.test(f);
+  const p=Array.isArray(m.parts)?m.parts.filter(ok):[];return p.length&&p.length===m.parts.length?p:[mo+".json"];}
 async function libLoad(){if(libLoad.busy)return;libLoad.busy=true;
   const again=()=>{libLoad.n=(libLoad.n||0)+1;if(libLoad.n<6)setTimeout(libLoad,30000);};
   try{const r=await libFetch(LIB_DIR+"index.json");if(!r){again();return;}LIB_ST.at=new Date().toISOString();
@@ -13176,9 +13182,10 @@ async function libLoad(){if(libLoad.busy)return;libLoad.busy=true;
     if(!months.length)throw new Error("The library downloads list came back with no months");
     let changed=false;const bad=[];
     /* a month that can't be read is skipped (its earlier copy kept, if any) and shows on System Health; the rest still count */
-    for(const m of months){const sig=[m.rows,m.downloads,m.from,m.to,m.updated||""].join("|");if(LIB_M[m.month]&&LIB_M[m.month].sig===sig)continue;
-      try{const rm=await libFetch(LIB_DIR+m.month+".json");if(!rm||!rm.ok)throw new Error(String(rm?rm.status:"no sign-in"));
-        LIB_M[m.month]={sig,r:libRows(xfBody(await rm.json()))};changed=true;}
+    for(const m of months){const parts=libParts(m),sig=[m.rows,m.downloads,m.from,m.to,m.updated||"",parts.join(",")].join("|");if(LIB_M[m.month]&&LIB_M[m.month].sig===sig)continue;
+      try{let rows=[];for(const f of parts){const rm=await libFetch(LIB_DIR+f);if(!rm||!rm.ok)throw new Error(f+" "+String(rm?rm.status:"no sign-in"));
+          rows=rows.concat(libRows(xfBody(await rm.json())));}
+        LIB_M[m.month]={sig,r:rows};changed=true;}
       catch(e){console.error("library downloads "+m.month,e);bad.push(m.month);}}
     LIB_ST.bad=bad;
     Object.keys(LIB_M).forEach(k=>{if(!months.some(m=>m.month===k)){delete LIB_M[k];changed=true;}});

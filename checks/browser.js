@@ -256,10 +256,16 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     const COLS = ['accessedOn', 'library', 'folder', 'title', 'files', 'createdOn', 'name', 'company', 'aptifyId', 'action', 'count'];
     const MEDIA = {
       'library/index.json': { updated: '2026-11-30T12:00:00Z', from: '2025-01-01', to: '2026-11-30', cols: COLS,
-        months: [{ month: '2026-11', rows: 3, downloads: 4, from: '2026-11-01', to: '2026-11-30' }] },
+        months: [{ month: '2026-11', rows: 3, downloads: 4, from: '2026-11-01', to: '2026-11-30', parts: ['2026-11-1.json', '2026-11-2.json'] }] },
       'library/2026-11.json': { month: '2026-11', updated: '2026-11-30T12:00:00Z', from: '2026-11-01', to: '2026-11-30', cols: COLS, rows: [
         ['2026-11-20', 'Test Library', 'Specs', 'Test Work Product Zeta', 'zeta.zip', '2026-01-01', 'Pat Example', 'Alpha Test Lending', '7700001', 'Download', 3],
         ['2026-11-21', 'Test Library', 'Specs', 'Test Work Product Zeta', 'zeta.zip', '2026-01-01', 'Pat Example', 'Alpha Test Lending', '7700001', 'View', 5],
+        ['2026-11-22', 'Test Library', 'Specs', 'Test Work Product Eta', 'eta.zip', '2026-01-01', 'Lee Example', 'Alpha Test Lending', '7700002', 'Download', 1]] },
+      /* CN-334: a month too big for one file comes in parts (index months[].parts); Member 360 reads the parts and joins their rows, not the whole month file */
+      'library/2026-11-1.json': { month: '2026-11', part: 1, parts: 2, updated: '2026-11-30T12:00:00Z', from: '2026-11-01', to: '2026-11-30', cols: COLS, rows: [
+        ['2026-11-20', 'Test Library', 'Specs', 'Test Work Product Zeta', 'zeta.zip', '2026-01-01', 'Pat Example', 'Alpha Test Lending', '7700001', 'Download', 3],
+        ['2026-11-21', 'Test Library', 'Specs', 'Test Work Product Zeta', 'zeta.zip', '2026-01-01', 'Pat Example', 'Alpha Test Lending', '7700001', 'View', 5]] },
+      'library/2026-11-2.json': { month: '2026-11', part: 2, parts: 2, updated: '2026-11-30T12:00:00Z', from: '2026-11-01', to: '2026-11-30', cols: COLS, rows: [
         ['2026-11-22', 'Test Library', 'Specs', 'Test Work Product Eta', 'eta.zip', '2026-01-01', 'Lee Example', 'Alpha Test Lending', '7700002', 'Download', 1]] },
       'regulators.json': { updated: '2026-12-01T12:00:00Z', regulators: [
         { id: 'MFFR90001', agency: 'Test State Banking Department', firstName: 'Robin', lastName: 'Regulator', title: 'Examiner', email: 'robin@banking.test.example', requestedAt: '2026-11-03', sentAt: '2026-11-04' },
@@ -272,7 +278,7 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     };
     const s = await open(browser, { relay }), P = s.page;
     await P.waitForFunction(() => /Regulator \(1\)/.test((document.getElementById('mem-life') || {}).textContent || ''), null, { timeout: 60000 }).catch(() => {});
-    expect(seen['library/index.json'] && seen['library/2026-11.json'] && seen['regulators.json'], 'the library index, its month and regulators.json should be read: ' + JSON.stringify(seen));
+    expect(seen['library/index.json'] && seen['library/2026-11-1.json'] && seen['library/2026-11-2.json'] && !seen['library/2026-11.json'] && seen['regulators.json'], 'the library index, both parts of its month (not the whole month file, CN-334) and regulators.json should be read: ' + JSON.stringify(seen));
     await P.click('.hq nav button[data-hq="members"]'); await P.waitForTimeout(1200);
     await P.click('#v-members .rowbtn[data-k="tst-alpha"]'); await P.waitForTimeout(1500);
     const dl = await P.evaluate(() => { const x = document.querySelector('#m360-pane [data-part="dl"]'); return x ? x.textContent : ''; });
