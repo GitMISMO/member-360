@@ -1444,7 +1444,7 @@ details.sect > summary:focus-visible{outline:2px solid var(--sky);outline-offset
 /* key dates fill their rows evenly: no long, mostly empty last box (Jonna, Nov 22, 2026) */
 .kd.bal .kdi{flex:1 1 calc((100% - (var(--kdc) - 1) * 8px) / var(--kdc));min-width:0}
 .kd .kdi.soon{border-color:var(--c4);box-shadow:inset 3px 0 0 var(--c4)}
-.kd .kdi.past{opacity:.55}
+.kd .kdi.past{border-style:dashed;background:var(--surface)}
 .kd .kdi b{display:block;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);font-weight:600}
 .kd .kdi span{display:block;font-size:12px;line-height:1.35;margin-top:2px}
 .kd .kdi i{display:block;font-style:normal;font-size:10.5px;color:var(--ink-3);margin-top:3px}
@@ -4069,7 +4069,7 @@ function p360Update(o,box){
     const right=s==="Lost"?h("span",{class:"p360-sub"},"Marked lost"):nx?h("span",{class:"p360-sub"},hd==="person"?"Next step: ":"Next email: ",h("b",null,nx.st.name+", "+dow(nx.d)+" "+fmtS(nx.d))):h("span",{class:"p360-sub"},s==="Renewed"?(covered(o)?"Covered for "+RY+" by the current term":"Renewed for "+RY):hd==="person"?"Personal outreach, no automatic emails":hd==="hold"?"Automatic emails paused":"");
     sw.appendChild(h("div",{class:"p360-head"},h("h3",null,RY+" Renewal"),right));
     if(s!=="Lost"){const paid=s==="Renewed"&&!sov(o,"stage"),g=h("div",{class:"p360-steps"});
-      L.forEach((x,i)=>{const b=h("button",{type:"button",class:"p360-step"+(i<=at?" on":"")+(i===at?" cur":""),"aria-label":"Set the "+RY+" stage to "+x,title:"Click to set the "+RY+" stage to "+x,"aria-current":i===at?"step":"false",onclick:()=>p360SetStage(box,x)},h("i"),h("span",null,x==="Not Renewed Yet"?"Not Renewed":x==="Payment in Process"?"Paying":x));
+      L.forEach((x,i)=>{const b=h("button",{type:"button",class:"p360-step"+(i<=at?" on":"")+(i===at?" cur":""),"aria-label":(x==="Not Renewed Yet"?"Not Renewed":x==="Payment in Process"?"Paying":x)+": set the "+RY+" stage to "+x,title:"Click to set the "+RY+" stage to "+x,"aria-current":i===at?"step":"false",onclick:()=>p360SetStage(box,x)},h("i"),h("span",null,x==="Not Renewed Yet"?"Not Renewed":x==="Payment in Process"?"Paying":x));
         if(paid||!db||canWrite===false||!box.querySelector('[data-part="ctrls"] option[value="Invoiced"]')){b.disabled=true;if(!paid&&db&&canWrite!==false)b.title="Lenders renew through the IIF, so there is no renewal stage to set here";}g.appendChild(b);});sw.appendChild(g);}
     const r=handReasons(o);
     if(hd==="person"&&r.length){const c=h("div",{class:"p360-touch"});c.appendChild(p360Icon("person"));c.appendChild(h("div",null,h("b",null,"Personal touch. "),r.join(". ").replace(/\.\./g,".")+"."));tw.appendChild(c);}
@@ -4081,7 +4081,7 @@ function p360Update(o,box){
     sw.appendChild(h("div",{class:"p360-head"},h("h3",null,"Sales"),right?h("span",{class:"p360-sub"},right):null));
     if(L.length&&!lost){const g=h("div",{class:"p360-steps",style:"grid-template-columns:repeat("+L.length+",minmax(0,1fr))"});
       const short=x=>x.replace(/^\d+ - /,"").replace(/ with Prospect$/,"").replace(/ Submitted$/,"").replace(/^Scheduling Call$/,"Scheduling").replace(/^Meeting Scheduled$/,"Meeting").replace(/^Payment in Process$/,"Paying");
-      L.forEach((x,i)=>{const b=h("button",{type:"button",class:"p360-step"+(won||i<=at?" on":"")+(i===at?" cur":""),"aria-label":"Set the sales stage to "+x,"aria-current":i===at?"step":"false",onclick:()=>{const s2=findSel();if(s2&&!s2.disabled&&s2.value!==x){s2.value=x;s2.dispatchEvent(new Event("change",{bubbles:true}));}}},h("i"),h("span",null,short(x)));
+      L.forEach((x,i)=>{const b=h("button",{type:"button",class:"p360-step"+(won||i<=at?" on":"")+(i===at?" cur":""),"aria-label":short(x)+": set the sales stage to "+x,"aria-current":i===at?"step":"false",onclick:()=>{const s2=findSel();if(s2&&!s2.disabled&&s2.value!==x){s2.value=x;s2.dispatchEvent(new Event("change",{bubbles:true}));}}},h("i"),h("span",null,short(x)));
         if(!db||canWrite===false)b.disabled=true;g.appendChild(b);});sw.appendChild(g);}
     if(pipe.next)sw.appendChild(h("div",{class:"p360-line"},h("b",null,"Next step: "),pipe.next));}
   else sw.appendChild(h("div",{class:"p360-head"},h("h3",null,"Relationship")));
@@ -6327,7 +6327,7 @@ function fillContacts(o,box){
       const em=p.email?h("span",null,p.email,h("button",{type:"button",class:"copy",onclick:(e)=>{e.stopPropagation();copyText(p.email);}},"Copy")):"—";
       const ct=certOf(o,p);const spk=spkOf(o).some(x=>samePerson(p,x.n));const ldr=leadOf(o).some(x=>samePerson(p,x.n)||(p.email&&x.e&&p.email.toLowerCase()===x.e));const open=box._open===p._key;
       const src=p._fill?h("span",{class:"tag ed",title:"No name or title in Member 360 or Aptify, so it was filled in from "+p._fill},"Filled In"):p._nameFromEmail?h("span",{class:"tag ed",title:"No name in Member 360 or Aptify, so the name is read from the email address"},"Name From Email"):p._src==="edited"?h("span",{class:"tag ed"},"Edited"):p._src==="added"?h("span",{class:"tag ed"},"Added"):null;
-      const tr=h("tr",{class:"crow"+(open?" open":""),tabindex:dis?null:"0","aria-expanded":dis?null:String(open)},
+      const tr=h("tr",{class:"crow"+(open?" open":""),tabindex:dis?null:"0"},
         h("td",null,p.name||h("span",{class:"muted"},"No name"),ct?h("span",{class:"tag",style:"margin-left:6px"},ct):null,spk?h("span",{class:"tag",style:"margin-left:6px"},"Speaker"):null,ldr?h("span",{class:"tag",style:"margin-left:6px"},"Workgroup Leader"):null,p._reg?h("span",{class:"tag",style:"margin-left:6px",title:"Asked for MISMO FRAME as a regulator (from MISMO Media)"},"Regulator"):null,src,regLine(p)),
         h("td",null,p.roles.join(", ")||"—"),h("td",null,p.title||"—"),h("td",null,em),h("td",{class:"num"},p.phone||"—"));
       if(!dis){const tog=()=>{box._open=open?null:p._key;fillContacts(o,box);if(!open){const f=box.querySelector(".cform input");if(f)f.focus();}};
@@ -6583,7 +6583,7 @@ function renderTiles(){
 }
 function mix(box,segs,onPick,selKey){
   box.textContent="";const tot=segs.reduce((a,s)=>a+s.v,0)||1;
-  const bar=h("div",{class:"mixbar"+(onPick?" pick":""),role:onPick?"group":"img","aria-label":segs.map(s=>s.l+" "+s.v).join(", ")});
+  const bar=h("div",{class:"mixbar"+(onPick?" pick":""),role:onPick?"group":"img","aria-label":segs.filter(s=>s.v).map(s=>s.l+" "+s.v).join(", ")||"None yet"});
   segs.filter(s=>s.v).forEach(s=>{const sp=h(onPick?"button":"span",Object.assign({style:"flex:"+s.v+" 0 0;background:"+s.c,title:s.l+": "+n(s.v)+(onPick?" (select to see the list)":"")},onPick?{type:"button",class:selKey&&selKey===(s.k||s.l)?"on":null,"aria-label":s.l+": "+n(s.v)}:{}));
     if(onPick)sp.addEventListener("click",()=>onPick(s));bar.appendChild(sp);});
   box.appendChild(bar);
@@ -9661,7 +9661,7 @@ function m3iDress(){const tb=$("iif-tiles"),hl=$("iif-hl");if(!tb||!hl)return;le
   const nx=KD.find(k=>!k[2]&&k[0]>=TODAY)||null,dl=nx?Math.round((Date.parse(nx[0])-Date.parse(TODAY))/864e5):0;
   const t0=KD.length?KD[0][0]:TODAY,t1=KD.length?KD[KD.length-1][0]:TODAY,span=Math.max(1,(Date.parse(t1)-Date.parse(t0))/864e5),pos=d=>Math.max(0,Math.min(100,100*((Date.parse(d)-Date.parse(t0))/864e5)/span));
   const track=h("div",{class:"m3i-track"},h("i",{class:"fill",style:"width:0%"}));
-  KD.forEach(k=>{const st=k[2]?"done":k[0]<TODAY?"late":nx&&k[0]===nx[0]?"next":"";const dot=h("button",{type:"button",class:"m3i-dot "+st,style:"left:"+pos(k[0])+"%",title:fmt(k[0])+": "+k[1]+(k[2]?" (done)":"")});track.appendChild(dot);});
+  KD.forEach(k=>{const st=k[2]?"done":k[0]<TODAY?"late":nx&&k[0]===nx[0]?"next":"";const dot=h("span",{class:"m3i-dot "+st,style:"left:"+pos(k[0])+"%",role:"img","aria-label":fmt(k[0])+": "+k[1]+(k[2]?" (done)":k[0]<TODAY?" (past due)":""),title:fmt(k[0])+": "+k[1]+(k[2]?" (done)":"")});track.appendChild(dot);});
   if(TODAY>=t0&&TODAY<=t1)track.appendChild(h("em",{class:"m3i-today",style:"left:"+pos(TODAY)+"%"}));
   setTimeout(()=>{track.querySelector(".fill").style.width=pos(TODAY<t0?t0:TODAY>t1?t1:TODAY)+"%";},120);
   const lead=nx?h("div",{class:"m3i-next"},h("div",{class:"m3i-days"},h("b",null,"0"),h("span",null,dl===1?"day":"days")),h("div",{class:"m3i-what"},h("div",{class:"m3i-when"},fmt(nx[0])),h("div",{class:"m3i-lbl"},nx[1]))):h("div",{class:"m3i-next"},h("div",{class:"m3i-what"},h("div",{class:"m3i-lbl"},"Every key date for this cycle is done.")));
@@ -12130,10 +12130,10 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 /* Targeted Lists has two tabs: Build a List (the list builder) and Webinar Registrants (Jonna, Nov 20, 2026) */
 function tlTabs(){[["v-lists","lists"],["v-webreg","webreg"]].forEach(([sid,cur])=>{const sec=$(sid);if(!sec||sec.querySelector(".tl-tabs"))return;
     const bar=document.createElement("div");bar.className="tl-tabs";bar.setAttribute("role","tablist");
-    bar.innerHTML=[["lists","Build a List"],["webreg","Webinar Registrants"]].map(([k,l])=>'<button type="button" role="tab" data-tltab="'+k+'" aria-pressed="'+(k===cur)+'">'+l+'</button>').join("");
+    bar.innerHTML=[["lists","Build a List"],["webreg","Webinar Registrants"]].map(([k,l])=>'<button type="button" role="tab" data-tltab="'+k+'" aria-selected="'+(k===cur)+'">'+l+'</button>').join("");
     const vh=sec.querySelector(".vhead");if(vh)vh.insertAdjacentElement("afterend",bar);else sec.insertBefore(bar,sec.firstChild)});
   if(!document.getElementById("tl-tabs-css")){const st=document.createElement("style");st.id="tl-tabs-css";
-    st.textContent='.tl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}.tl-tabs button{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:6px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-width:max-content}.tl-tabs button:hover{border-color:var(--border-strong)}.tl-tabs button[aria-pressed="true"]{background:var(--navy,#0d314c);border-color:var(--navy,#0d314c);color:#fff}';
+    st.textContent='.tl-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 2px}.tl-tabs button{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:6px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;min-width:max-content}.tl-tabs button:hover{border-color:var(--border-strong)}.tl-tabs button[aria-selected="true"]{background:var(--navy,#0d314c);border-color:var(--navy,#0d314c);color:#fff}';
     document.head.appendChild(st)}}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-tltab]");if(!b)return;const k=b.dataset.tltab;try{if(location.hash!=="#"+k)history.replaceState(null,"","#"+k)}catch(x){}show(k)});
 show=(function(orig){return function(tab){orig(tab);if(tab==="webreg"){wrvInit();wrvRender()}
@@ -12150,7 +12150,7 @@ function tlPaintSaved(){const box=$("tl-saved");if(!box||!TL.f)return;const ids=
 function tlPaintF(){const box=$("tl-f");if(!box)return;const f=TL.f,O=tlOptions(),y=+TODAY.slice(0,4);
   const chips=(k,opts)=>'<div class="tl-cs">'+opts.map(o=>'<button type="button" class="tl-chip" data-tlk="'+k+'" data-tlv="'+tlEsc(o[0])+'" aria-pressed="'+f[k].includes(o[0])+'">'+tlEsc(o[1])+'</button>').join("")+'</div>';
   const g=(t,inner,k)=>'<div class="tl-g"><div class="tl-gh"><span>'+t+'</span>'+(k&&(Array.isArray(f[k])?f[k].length:f[k])?'<button type="button" data-tlreset="'+k+'">Any</button>':"")+'</div>'+inner+'</div>';
-  const sel=(k,opts)=>'<select data-tls="'+k+'">'+opts.map(o=>'<option value="'+tlEsc(o[0])+'"'+(f[k]===o[0]?" selected":"")+'>'+tlEsc(o[1])+'</option>').join("")+'</select>';
+  const sel=(k,opts)=>'<select data-tls="'+k+'" aria-label="'+tlEsc(({yr:"Members in which year",joined:"New Members",cu:"Credit Unions"})[k]||k)+'">'+opts.map(o=>'<option value="'+tlEsc(o[0])+'"'+(f[k]===o[0]?" selected":"")+'>'+tlEsc(o[1])+'</option>').join("")+'</select>';
   box.innerHTML=
     g("Contacts to Include",chips("roles",TL_ROLES)+'<label class="tl-chk"><input type="checkbox" data-tlb="fallback"'+(f.fallback?" checked":"")+'> When a company has none of these, use its first contact</label><label class="tl-chk"><input type="checkbox" data-tlb="noInternal"'+(f.noInternal?" checked":"")+'> Leave out MISMO and MBA addresses</label>')
    +g("Who",chips("who",[["member","Members"],["prospect","Prospects"],["iif","IIF Invoiced"],["former","Former Members"],["lost","Lost"]])+'<div style="margin-top:7px">'+sel("yr",[["this","Members in "+y+" (this year)"],["last","Members in "+(y-1)+" (last year)"],["next","Members in "+(y+1)+" (next year)"]])+'</div>',"who")
@@ -12310,11 +12310,11 @@ function rulesCard(){const v=$("v-settings");if(!v)return;let box=$("rules-card"
   box.appendChild(h("div",{class:"hint",style:"margin:0 0 12px"},"One place for rules every MISMO app and flow uses. Member 360 and its email flow read these; change them here, not in the code. Level prices are set with the levels below."));
   const grid=h("div",{style:"display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 18px"});
   const sv=h("div",null,h("label",{style:"display:block;font-weight:600;font-size:12.5px;margin-bottom:4px"},"Who Can Send Email"));
-  Object.keys(SENDERS).forEach(k=>{const c=h("input",{type:"checkbox",value:k,"data-rule":"sender",disabled:dis});c.checked=R.senders.some(x=>x.key===k);sv.appendChild(h("label",{style:"display:flex;gap:7px;align-items:center;font-size:13px;margin:3px 0"},c,SENDERS[k]));});
-  const iif=h("input",{type:"number",min:"1",step:"1",value:String(iifMin()),"data-rule":"iif",disabled:dis,style:"width:120px"});
-  const cut=h("input",{type:"number",min:"1",max:"28",step:"1",value:String(startCutoff()),"data-rule":"cut",disabled:dis,style:"width:80px"});
+  Object.keys(SENDERS).forEach(k=>{const c=h("input",{type:"checkbox",value:k,"data-rule":"sender",disabled:dis});c.checked=R.senders.some(x=>x.key===k);sv.appendChild(h("label",{style:"display:flex;gap:7px;align-items:center;font-size:13px;margin:3px 0;min-height:24px"},c,SENDERS[k]));});
+  const iif=h("input",{type:"number",min:"1",step:"1",value:String(iifMin()),"data-rule":"iif","aria-label":"IIF Amount That Makes a Lender a Member (When There's No Deal)",disabled:dis,style:"width:120px"});
+  const cut=h("input",{type:"number",min:"1",max:"28",step:"1",value:String(startCutoff()),"data-rule":"cut","aria-label":"Start-Date Cutoff Day",disabled:dis,style:"width:80px"});
   const cv=h("div",null,h("label",{style:"display:block;font-weight:600;font-size:12.5px;margin-bottom:4px"},"Champion Levels"));
-  ["Chair","Executive","Associate","Corporate","Sole"].forEach(l=>{const c=h("input",{type:"checkbox",value:l,"data-rule":"champ",disabled:dis});c.checked=champLevels().includes(l);cv.appendChild(h("label",{style:"display:flex;gap:7px;align-items:center;font-size:13px;margin:3px 0"},c,l));});
+  ["Chair","Executive","Associate","Corporate","Sole"].forEach(l=>{const c=h("input",{type:"checkbox",value:l,"data-rule":"champ",disabled:dis});c.checked=champLevels().includes(l);cv.appendChild(h("label",{style:"display:flex;gap:7px;align-items:center;font-size:13px;margin:3px 0;min-height:24px"},c,l));});
   grid.appendChild(sv);
   grid.appendChild(h("div",null,h("label",{style:"display:block;font-weight:600;font-size:12.5px;margin-bottom:4px"},"IIF Amount That Makes a Lender a Member (When There's No Deal)"),h("div",{style:"display:flex;gap:6px;align-items:center"},h("span",null,"$"),iif),h("div",{class:"hint",style:"margin-top:4px"},"Paid in a calendar year. Dues deals, Square specials and memberships Aptify shows count at any amount."),
     h("label",{style:"display:block;font-weight:600;font-size:12.5px;margin:12px 0 4px"},"Start-Date Cutoff Day"),cut,h("div",{class:"hint",style:"margin-top:4px"},"Paid on or before this day starts that month; after it, the next month")));
