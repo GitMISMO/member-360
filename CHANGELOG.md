@@ -9,7 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-06
 
-- Accessibility: the list tabs on Targeted Lists, its year, New Members and Credit Unions choices, the two number boxes in Settings › Shared Rules and the stage steps on a record now have names screen readers read; past key dates on IIF Cycle are no longer faded (they have a dashed border instead) so they stay readable; the IIF timeline dots are markers rather than buttons. The browser checks now scan every page for accessibility problems and fail if they find one (CN-224).
+- Accessibility: the list tabs on Targeted Lists, its year, New Members and Credit Unions choices, the two number boxes in Settings › Shared Rules and the stage steps on a record now have names screen readers read; past key dates on IIF Cycle are no longer faded (they have a dashed border instead) so they stay readable; the IIF timeline dots are markers rather than buttons; the check boxes in Settings › Shared Rules have a little more room. The browser checks now scan every page for accessibility problems and fail if they find one (CN-224).
 - DATA-INVENTORY.md lists the personal data Member 360 holds and how many people MISMO's 5-year rule would clear now (191, as counts only). Nothing was changed or cleared (CN-224).
 
 ## 2026-12-05

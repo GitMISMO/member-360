@@ -3,6 +3,7 @@
 // an accessibility scan of every page with axe-core, CN-224, Dec 6, 2026). Run from this folder:
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
+//   ONLY=accessibility npm test                                             runs only the checks whose name has that word
 // Opens the page in a headless browser with a pretend sign-in and a pretend save relay holding two made-up
 // companies, so nothing real is read or changed and nothing reaches MISMO. The shared Back-button helper
 // (resources.mismo.org/assets/back.js) is served as it is live; MISMO_BACK=<file> tries a local copy instead.
@@ -110,6 +111,7 @@ async function axeScan(P, where, found) {
 
 const results = [];
 async function check(name, fn) {
+  if (process.env.ONLY && !name.toLowerCase().includes(process.env.ONLY.toLowerCase())) return;
   try { await fn(); results.push(true); console.log('  PASS  ' + name); }
   catch (e) { results.push(false); console.log('  FAIL  ' + name + '\n        ' + String(e.message).split('\n').join('\n        ')); }
 }
@@ -294,7 +296,8 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
   /* 5. Accessibility (CN-224): every page in the left menu and every tab of a company's record pass axe-core's
      WCAG 2.2 A and AA rules (labels, contrast, keyboard use), and the left menu works from the keyboard alone */
   await check('Accessibility scan: every page and a company record (labels, contrast, keyboard use)', async () => {
-    const s = await open(browser), P = s.page, found = [];
+    /* opened as it would be live (editing on, still only the pretend relay), so controls the test copy disables are scanned too */
+    const s = await open(browser, { live: true }), P = s.page, found = [];
     const tabs = await P.$$eval('.hq nav button[data-hq]', b => b.map(x => x.dataset.hq));
     expect(tabs.length >= 10, 'the left menu should list the pages: ' + JSON.stringify(tabs));
     for (const t of tabs) { await P.click('.hq nav button[data-hq="' + t + '"]'); await P.waitForTimeout(1200); await axeScan(P, 'page ' + t, found); }
