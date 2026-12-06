@@ -3444,7 +3444,10 @@ function handReasons(o){
   if(ruleOn("vip")){const w=[...new Set(o.people.flatMap(p=>p.roles.filter(x=>x==="VIP"||x==="Senior Advisor")))];if(w.length)r.push(w.join(" and ")+" on file");}
   const v=ov(o);
   /* a complimentary membership is set up by the membership team, never invoiced by an automated email */
-  if(/^free/i.test(curStatus(o)||""))r.push("Complimentary membership: ask the membership team to set up the free "+RY+" membership");
+  /* only when the comp covers next year too; a comp for this year only means next year's renewal is a paid one (Kastle, LucidTrust; Jonna, Dec 6, 2026) */
+  if(/^free/i.test(curStatus(o)||"")){const cy=((v.comp||{}).years||[]).map(String);
+    if(!v.comp||cy.includes(String(RY)))r.push("Complimentary membership: ask the membership team to set up the free "+RY+" membership");
+    else r.push("Complimentary for "+(RY-1)+" only ("+String(v.comp.why||"Comped").toLowerCase()+"): the "+RY+" renewal is a paid one, so reach out in person");}
   if(ruleOn("sole")&&o.level==="Sole")r.push("Sole membership: confirm they're still one individual, not an LLC or partnership");
   if(v.personal)r.push("Marked for personal outreach"+(v.personalWhy?": "+v.personalWhy:""));
   if(sov(o,"replied"))r.push("Member replied to an automated email");
