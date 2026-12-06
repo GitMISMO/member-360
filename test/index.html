@@ -9995,12 +9995,12 @@ const deskSlug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace
 /* IIF lenders on the Membership Desk carry the matching membership quotation (Jonna, Dec 6, 2026).
    Each IIF cycle a membership quotation is made in Aptify to match each lender's IIF quotation. The level comes from what the
    lender has paid this cycle (iifTier: Corporate from $1,000, Associate $10,000, Executive $20,000, Chair $55,000; a partial
-   payment ships at the level it reaches). The newest cycle's quotation is picked, preferring one already at that level; when
+   payment ships at the level it reaches). The newest cycle's quotation (made within 120 days of the company's newest one) is picked, preferring one already at that level; when
    it is at a different level the Desk says to change it before shipping. */
 function deskIifQuote(o,lv){const rows=((APTQ&&APTQ.rows)||[]).filter(r=>o.cid&&String(r[1])===String(o.cid)&&/Membership|Champion/i.test(String(r[5]))&&!/Sole/i.test(String(r[5])));
   if(!rows.length)return null;const lvOf=p=>/Chair/i.test(p)?"Chair":/Executive/i.test(p)?"Executive":/Associate/i.test(p)?"Associate":"Corporate";
-  const L=rows.map(r=>({no:String(r[0]),lv:lvOf(String(r[5])),amt:+r[6]||0,d:String(r[4]||"")})),top=L.reduce((m,x)=>x.d>m?x.d:m,"").slice(0,4);
-  L.sort((a,b)=>(a.d.slice(0,4)===top?0:1)-(b.d.slice(0,4)===top?0:1)||(a.lv===lv?0:1)-(b.lv===lv?0:1)||b.d.localeCompare(a.d));return L[0];}
+  const L=rows.map(r=>({no:String(r[0]),lv:lvOf(String(r[5])),amt:+r[6]||0,d:String(r[4]||"")})),top=L.reduce((m,x)=>x.d>m?x.d:m,""),cut=/^\d{4}-\d\d-\d\d/.test(top)?new Date(Date.parse(top.slice(0,10))-120*864e5).toISOString().slice(0,10):"",cur=x=>x.d>=cut?0:1;
+  L.sort((a,b)=>cur(a)-cur(b)||(a.lv===lv?0:1)-(b.lv===lv?0:1)||b.d.localeCompare(a.d));return L[0];}
 function deskIifLine(o){const paid=Math.round(lendPaid(o,IY)),lv=iifTier(paid)||"Corporate",q=deskIifQuote(o,lv);
   return {name:o.name,cid:String(o.cid||""),level:lv,price:paid,sold:"",paid:deskIifDay(o),start:IY+"-01-01",end:IY+"-12-31",
     quote:q?q.no:"",quoteLv:q?q.lv:"",quoteAmt:q?q.amt:0,change:!!(q&&q.lv!==lv)};}
