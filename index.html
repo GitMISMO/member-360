@@ -7195,7 +7195,7 @@ function regsLoaded(code){return !!(REGSTATE&&(REGSTATE.summits||[]).includes(co
    $1,000-9,999 Corporate, $10,000-19,999 Associate, $20,000-54,999 Executive, $55,000+ Chair. The IIF year is the event's year,
    or the year before when that year's IIF hasn't been paid yet (IIF is invoiced in February). */
 function iifTier(p){return p>=55000?"Chair":p>=20000?"Executive":p>=10000?"Associate":p>=iifMin()?"Corporate":"";}
-function benLevel(o,forDate){const Y=String(RY-1);if(kindIn(o,Y)!=="Lender")return {lv:o.level||"",how:""};
+function benLevel(o,forDate){const Y=String(RY-1);if(kindIn(o,Y)!=="Lender"){/* no member benefits for a company that isn't a member: a former member (Deloitte, ended Dec 31, 2025) or a prospect gets none; a current member keeps its level's benefits through the next Summit before it renews (Kelly and Jonna, Dec 7, 2026) */if(o.life!=="Active"&&!memberYear(o,(forDate||TODAY).slice(0,4))&&!memberYear(o,TODAY.slice(0,4)))return {lv:"",how:"",none:true};return {lv:o.level||"",how:""};}
   if(specialOf(o))return {lv:"Corporate",how:specialOf(o)+" special"};
   const y=(forDate||TODAY).slice(0,4),py=String(Number(y)-1);let p=lendPaid(o,y),yy=y;if(p<iifMin()){const q=lendPaid(o,py);if(q>p){p=q;yy=py;}}
   const t=iifTier(p);return {lv:t,how:t?money(Math.round(p))+" IIF paid for "+yy:"Under $1,000 IIF paid"};}
@@ -9194,7 +9194,7 @@ function isPip(){const p=$("pip-issues");if(!p)return;const c=isAll().filter(x=>
 function fillBenefits(o,box){box.textContent="";const dis=!db||!canWrite,bl=benLevel(o,(nextEvent("Summit")||{}).date),lv=bl.lv;
   const sa=BEN_SUMMIT[lv]||0,ba=BEN_BOOT[lv]||0,ca=BEN_CERT[lv]||0;
   const rows=h("div",{class:"benrows"});
-  if(!sa&&!ba&&!ca)box.appendChild(h("div",{class:"hint",style:"margin-bottom:8px"},(bl.how&&!lv?bl.how+", so no member benefits yet.":(lv?"The "+lv+" level":"This membership")+" doesn't include free Summit registrations, Boot Camp seats or certifications.")));
+  if(!sa&&!ba&&!ca)box.appendChild(h("div",{class:"hint",style:"margin-bottom:8px"},(bl.none?(o.life==="Prospect"?"Not a member yet, so no member benefits.":"Not a member now, so no member benefits."):bl.how&&!lv?bl.how+", so no member benefits yet.":(lv?"The "+lv+" level":"This membership")+" doesn't include free Summit registrations, Boot Camp seats or certifications.")));
   const R=(lab,val,sub,extra)=>rows.appendChild(h("div",{class:"benrow"},h("span",{class:"bn-l"},lab),h("span",{class:"bn-v"},val,sub?h("small",null,sub):null),extra||null));
   if(sa){const S=nextEvent("Summit");const done=(REGSTATE&&REGSTATE.summits||[]).filter(c=>sDate(c)<=TODAY);const last=done[done.length-1];
     if(S){const code=sumCode(S.date),u=compsUsed(o,code),rn=(REGS[o.k]||[]).filter(r=>r.s===code).length,ps=Math.max(0,paidSeats(o,code));
@@ -9212,7 +9212,7 @@ function fillBenefits(o,box){box.textContent="";const dis=!db||!canWrite,bl=benL
   if(o.life==="Active"&&(lv||!bl.how))box.appendChild(benCommon(o));
   const br=bcRegs(o,"");if(br.length){box.appendChild(h("div",{class:"subh",style:"margin-top:12px"},"Boot Camp Registrations"));
     box.appendChild(h("div",{class:"benrows"},br.map(x=>h("div",{class:"benrow bcrow"},h("span",{class:"bn-l"},x.m+(x.f?" · "+x.f:"")),h("span",{class:"bn-v"},x.n||"Name not listed",h("small",null,(x.c?"Free member seat ("+x.code+")":x.code?"Registered with code "+x.code:"Paid")+" · "+(x.a?"Attended":"Registered")))))));}
-  box.appendChild(h("div",{class:"hint",style:"margin-top:8px"},"Allowances for the "+lv+" level"+(bl.how?" ("+bl.how+")":"")+", from the mismo.org Champions Program page. Lenders get the benefits of the level their IIF pays for; TMC, Broker and ACUMA specials get Corporate benefits. Free Summit registrations used are the $0 registrations in the registration reports, or for a registrant list, the people registered minus the seats paid for in the Financial System. Free Boot Camp seats used are the comp-code registrations in the Boot Camp lists; use Other Free Seats only for seats that aren't in the lists."));}
+  if(!bl.none)box.appendChild(h("div",{class:"hint",style:"margin-top:8px"},"Allowances for the "+lv+" level"+(bl.how?" ("+bl.how+")":"")+", from the mismo.org Champions Program page. Lenders get the benefits of the level their IIF pays for; TMC, Broker and ACUMA specials get Corporate benefits. Free Summit registrations used are the $0 registrations in the registration reports, or for a registrant list, the people registered minus the seats paid for in the Financial System. Free Boot Camp seats used are the comp-code registrations in the Boot Camp lists; use Other Free Seats only for seats that aren't in the lists."));}
 /* the benefits every member level gets; each waits on a data source, logged in the Issues Log */
 const BEN_ALL=[{l:"MISMO Connect",v:"Member-only collaboration portal",wait:"the MISMO Connect login report by company",is:"data-connect"},
   {l:"Leadership Roles",v:"Serve as a leader or official representative",wait:"the workgroup leadership tracker",is:"data-roles",lead:true},
@@ -10140,13 +10140,15 @@ function m360TagOrg(v){if(!v)return [];const live=o=>{let x=o,n=0;while(x&&(ov(x
 function tpPeople(){const out=[],seen={};
   Object.keys(SENDERS).forEach(k=>{const n=SENDERS[k];if(!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push({name:n,email:k+"@mismo.org"});}});
   (SET.staff||[]).forEach(n=>{n=String(n||"").trim();if(!n||seen[n.toLowerCase()])return;const p=n.split(/\s+/);if(p.length<2)return;seen[n.toLowerCase()]=1;out.push({name:n,email:(p[0][0]+p[p.length-1]).toLowerCase().replace(/[^a-z0-9]/g,"")+"@mismo.org"});});
+  /* the membership team, so a note can go to them too; @Membership works as well as @MISMO Membership (Kelly, Dec 7, 2026) */
+  if(!out.some(p=>p.email.toLowerCase()==="membership@mismo.org"))out.push({name:"MISMO Membership",email:"membership@mismo.org",desk:true,aka:["Membership"]});
   return out;}
 function tpMentions(text,L){const s=" "+String(text||"")+" ",hits=[];
   L.forEach(p=>{const first=p.name.split(/\s+/)[0],esc=x=>x.replace(/[.*+?^$(){}|[\]\\]/g,"\\$&");
     const full=new RegExp("@"+esc(p.name).replace(/ /g,"\\s+")+"(?![a-z])","i").test(s);
     const uniq=L.filter(q=>q.name.split(/\s+/)[0].toLowerCase()===first.toLowerCase()).length===1;
     const short=uniq&&new RegExp("@"+esc(first)+"(?![a-z])","i").test(s);
-    if(full||short)hits.push(p);});return hits;}
+    if(full||short||(p.aka||[]).some(a=>new RegExp("@"+esc(a)+"(?![a-z])","i").test(s)))hits.push(p);});return hits;}
 function tpTopicChips(box){const sel=box.querySelector('select[id$="-topic"]');if(!sel||sel.dataset.multi)return;sel.dataset.multi="1";
   const on=new Set([sel.value].filter(Boolean)),row=h("div",{class:"tp-chips",role:"group","aria-label":"Topics"});
   const paint=()=>[...row.children].forEach(b=>b.setAttribute("aria-pressed",on.has(b.dataset.v)?"true":"false"));
@@ -10159,7 +10161,7 @@ function tpTellBox(o,box){const btn=[...box.querySelectorAll("button")].find(b=>
   const L=tpPeople().filter(p=>p.email.toLowerCase()!==String(myEmail()||"").toLowerCase()),pick=new Set();
   const row=h("div",{class:"tp-chips tp-tell",role:"group","aria-label":"Email this note to"});
   L.forEach(p=>{const b=h("button",{type:"button","aria-pressed":"false"},p.name);b.disabled=btn.disabled;b.addEventListener("click",()=>{pick.has(p.email)?pick.delete(p.email):pick.add(p.email);b.setAttribute("aria-pressed",pick.has(p.email)?"true":"false");});row.appendChild(b);});
-  const wrap=h("div",{class:"fld wide tp-tellf"},h("label",null,"Tell Someone"),row,h("small",{class:"hint"},"They get an email with this note once it saves. You can also type @ and their name in the summary, like @Kelly."));
+  const wrap=h("div",{class:"fld wide tp-tellf"},h("label",null,"Tell Someone"),row,h("small",{class:"hint"},"They get an email with this note once it saves. You can also type @ and their name in the summary, like @Kelly or @Membership."));
   const grid=box.querySelector(".formgrid");if(grid)grid.appendChild(wrap);
   btn.addEventListener("click",()=>{const text=sum.value.trim();if(!text)return;
     const who=L.filter(p=>pick.has(p.email)).concat(tpMentions(text,L).filter(p=>!pick.has(p.email)));if(!who.length)return;
@@ -10168,20 +10170,25 @@ function tpTellBox(o,box){const btn=[...box.querySelectorAll("button")].find(b=>
     let n=0;const iv=setInterval(()=>{n++;
       if(!sum.value.trim()){clearInterval(iv);tpTell(o,who,note);pick.clear();[...row.children].forEach(b=>b.setAttribute("aria-pressed","false"));return;}
       if(n>120)clearInterval(iv);},250);},true);}
-async function tpTell(o,who,note){try{
+async function tpTell(o,who,note){
+  /* the membership team can't open Member 360, so their copy of the note links to the company's Look Up on the Membership Desk (Kelly and Jonna, Dec 7, 2026) */
+  const desk=who.filter(p=>p.desk),staff=who.filter(p=>!p.desk);
+  if(staff.length)await tpTellOne(o,staff,note,who,false);
+  if(desk.length)await tpTellOne(o,desk,note,who,true);}
+async function tpTellOne(o,who,note,all,desk){try{
   const me=mySender(),from=me&&SEND_AS.includes(me.key)?me:{email:"jcritchley@mismo.org",key:"jcritchley",name:SENDERS.jcritchley};
-  const writer=myName()||(me&&me.name)||"A teammate",link="https://resources.mismo.org/member-360/#co/"+encodeURIComponent(o.k);
+  const writer=myName()||(me&&me.name)||"A teammate",link=desk?"https://resources.mismo.org/membership-desk/#look/"+encodeURIComponent(o.k):"https://resources.mismo.org/member-360/#co/"+encodeURIComponent(o.k);
   const rows=[["Company",o.name],["Note",note.text],["Type",note.type],["Topic",note.topic],["Date",fmt(note.date)]];
-  if(note.next)rows.push(["Next Step",note.next+(note.due?" (due "+fmt(note.due)+")":"")]);rows.push(["Written by",writer]);/* everyone the note went to, so each person can see who else was told (Amy, Dec 1, 2026) */{const nm=who.map(p=>p.name);rows.push(["Tagged",nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]:nm[0]]);}
+  if(note.next)rows.push(["Next Step",note.next+(note.due?" (due "+fmt(note.due)+")":"")]);rows.push(["Written by",writer]);/* everyone the note went to, so each person can see who else was told (Amy, Dec 1, 2026) */{const nm=all.map(p=>p.name);rows.push(["Tagged",nm.length>1?nm.slice(0,-1).join(", ")+" and "+nm[nm.length-1]:nm[0]]);}
   const html=internalEmail({tool:"Member 360",title:"You Were Mentioned",sub:o.name,
-    intro:"Hi "+escH(who.length===1?who[0].name.split(" ")[0]:"there")+",<br>"+escH(writer)+" mentioned you in a note on <b>"+escH(o.name)+"</b> in Member 360.",
-    sections:[["The Note",rows.filter(r=>r[1])]],cta:[link,"Open "+o.name+" in Member 360"],foot:"Sent by Member 360 because "+escH(writer)+" tagged you on a touchpoint."});
+    intro:"Hi "+escH(desk?"Membership team":who.length===1?who[0].name.split(" ")[0]:"there")+",<br>"+escH(writer)+(desk?" tagged MISMO Membership":" mentioned you")+" in a note on <b>"+escH(o.name)+"</b> in Member 360.",
+    sections:[["The Note",rows.filter(r=>r[1])]],cta:[link,desk?"Look Up "+o.name+" on the Membership Desk":"Open "+o.name+" in Member 360"],foot:"Sent by Member 360 because "+escH(writer)+" tagged you on a touchpoint."});
   const id="mn"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   await db.doc("outbox/"+id).set({step:"mention",stepName:"Touchpoint Mention",thru:"",test:false,from:from.email,fromKey:from.key,fromName:from.name,html:html,benefits:{},
     recipients:who.map(p=>({to:p.email,name:p.name,org:o.k,subject:writer+" mentioned you: "+o.name,fn:p.name.split(" ")[0],ln:p.name.split(" ").slice(1).join(" "),co:escH(o.name),lvl:"",type:"",ends:"",bk:"none"})),
     status:"queued",queuedAt:new Date().toISOString(),queuedBy:ME||""});
-  toast("Emailed the note to "+who.map(p=>p.name.split(" ")[0]).join(" and ")+".");
-}catch(e){console.error("mention",e);toast("The touchpoint saved, but the email to "+who.map(p=>p.name.split(" ")[0]).join(" and ")+" didn't go. Please let them know.");}}
+  toast("Emailed the note to "+who.map(p=>p.desk?p.name:p.name.split(" ")[0]).join(" and ")+".");
+}catch(e){console.error("mention",e);toast("The touchpoint saved, but the email to "+who.map(p=>p.desk?p.name:p.name.split(" ")[0]).join(" and ")+" didn't go. Please let them know.");}}
 {const _ff=fillForm;fillForm=function(o,box){const r=_ff.apply(this,arguments);try{tpTopicChips(box);}catch(e){console.error("topics",e);}try{tpTellBox(o,box);}catch(e){console.error("tell",e);}return r;};}
 /* a link to one company (#co/<key>) opens it once Member 360 has loaded */
 {const m=/^#co\/(.+)$/.exec(location.hash||"");if(m){const k=decodeURIComponent(m[1]);let n=0;const iv=setInterval(()=>{n++;if(typeof ORGS!=="undefined"&&ORGS.length&&BY[k]){clearInterval(iv);setTimeout(()=>{try{openOrg(k);}catch(e){console.error("open company",e);}},400);}else if(n>150)clearInterval(iv);},800);}}
@@ -11838,8 +11845,24 @@ function deskSplit(cos,ver,limit,label){limit=limit||DESK_PIECE_MAX;label=label|
   const pieces=groups.map((g,i)=>({ver,i,n,companiesPacked:JSON.stringify(g)}));
   pieces.forEach((p,i)=>{const s=deskBytes(JSON.stringify(p,null,2));if(s>limit)throw new Error(label+" piece "+i+" is "+s+" bytes");});
   if(n>50)throw new Error(label+" needs "+n+" pieces, more than the reader reads");return {pieces,n};}
+/* the Membership Desk's Look Up (Jonna, Dec 7, 2026): with each member, former member and applicant the desk also gets, read only,
+   the facts the membership team needs (level, member type, status in Aptify, membership dates, the renewal, an application's stage
+   and the member benefits as Membership Benefits shows them) as x. None of Member 360's notes, pipeline, forecast or owner. */
+function deskLook(o){const v=ov(o)||{},app=o.life==="Prospect"&&["7 - Application Submitted","Payment in Process"].includes(v.pstage||"");
+  if(o.life!=="Active"&&o.life!=="Former"&&!app)return {};
+  const x={},put=(k,val)=>{if(val!==undefined&&val!==null&&val!=="")x[k]=val;};
+  put("lv",o.level||"");put("ty",Array.isArray(o.type)?o.type.join(", "):(typeof o.type==="string"?o.type:""));
+  try{put("cs",curStatus(o)||"");}catch(e){}put("th",o.thru||"");
+  if(o.life==="Active"){try{put("rn",stageOf(o)||"");}catch(e){}}
+  if(app)put("ap",v.pstage==="Payment in Process"?"Payment in Process":"Application Submitted");
+  if(o.life==="Active"||app){try{const b=document.createElement("div");fillBenefits(o,b);
+    const rows=[...b.querySelectorAll(".benrow")].map(r=>{const l=((r.querySelector(".bn-l")||{}).textContent||"").trim(),vEl=r.querySelector(".bn-v");
+      const main=vEl?[...vEl.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim():"",sm=vEl&&vEl.querySelector("small")?vEl.querySelector("small").textContent.trim():"";
+      return sm?[l,main,sm]:[l,main];}).filter(r=>r[0]&&r[1]);
+    const hint=((b.querySelector(".hint")||{}).textContent||"").trim();if(rows.length)x.bn=rows;else if(hint)x.bh=hint;}catch(e){}}
+  return Object.keys(x).length?{x}:{};}
 async function deskPeoplePush(done,tk){
-  const one=o=>({k:o.k,n:o.name||"",cid:String(o.cid||""),m:o.life==="Active"?1:0,l:o.life||"",p:(o.people||[]).filter(p=>p.name||p.email).map(p=>[p._key,p.name||"",p.title||"",p.email||"",(p.roles||[]).join(",")])});
+  const one=o=>Object.assign({k:o.k,n:o.name||"",cid:String(o.cid||""),m:o.life==="Active"?1:0,l:o.life||"",p:(o.people||[]).filter(p=>p.name||p.email).map(p=>[p._key,p.name||"",p.title||"",p.email||"",(p.roles||[]).join(",")])},deskLook(o));
   /* every company in Member 360 (members, prospects, IIF lenders, former members), so the desk's list has them all (Jonna, Nov 24, 2026) */
   const L=ORGS.filter(o=>!o.regu&&!ov(o).mergedInto&&String(o.name||"").trim());/* not the FRAME regulator agencies (CN-132): members and prospects only */L.forEach(o=>{try{applyContacts(o);}catch(e){}});
   const cos=L.map(one).sort((x,y)=>x.n.localeCompare(y.n));

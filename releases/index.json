@@ -1,5 +1,5 @@
 {
- "live": "20261206-2356",
+ "live": "20261207-2331",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -812,6 +812,13 @@
    "savedAt": "2026-12-06T23:56:27Z",
    "by": "MISMOGH",
    "how": "published from the test copy: Personal Touch note: free next-year membership only when the comp covers next year"
+  },
+  {
+   "version": "20261207-2331",
+   "sha256": "357be52da568cf2d543e56a9d60923948484831b6b3dc3ebec47c9404a437b7a",
+   "savedAt": "2026-12-07T23:31:52Z",
+   "by": "MISMOGH",
+   "how": "published from the test copy: No benefits for non-members (Deloitte); MISMO Membership in Tell Someone; Look Up facts for the Membership Desk"
   }
  ],
  "history": [
@@ -1619,6 +1626,13 @@
    "action": "publish",
    "version": "20261206-2356",
    "replaced": "20261206-2324"
+  },
+  {
+   "at": "2026-12-07T23:31:52Z",
+   "by": "MISMOGH",
+   "action": "publish",
+   "version": "20261207-2331",
+   "replaced": "20261206-2356"
   }
  ]
 }
