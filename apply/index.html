@@ -6,6 +6,8 @@
 <title>Membership Application | MISMO</title>
 <link rel="icon" type="image/png" sizes="48x48" href="https://resources.mismo.org/assets/favicon-48x48.png">
 <meta name="description" content="Apply for MISMO membership.">
+<!-- CN-174 (Dec 7, 2026): Cloudflare Turnstile check before an application is sent (site key below works only on resources.mismo.org). If a page safety list (Content-Security-Policy) is ever added here, it must allow challenges.cloudflare.com in script-src and frame-src. -->
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
 :root{
   --navy:#0d314c; --navy-deep:#06202f; --navy-mid:#14486e; --sky:#74bfeb; --sky-soft:#94c8e9; --sky-wash:#dcedf8;
@@ -154,6 +156,8 @@ h1,h2,h3{margin:0}
 .rev dt{color:var(--mm-text,#44607a)}
 .rev dd{overflow-wrap:anywhere;color:#0d314c}
 @media (max-width:560px){.rev dl{grid-template-columns:minmax(0,1fr)}.rev dd{border-top:0;padding-top:0}}
+.cf-check{margin-top:18px;min-height:65px}
+.cf-check .help{color:var(--ink-2);font-size:14px;margin:0 0 6px}
 .problem{background:#fdf2f1;border:1px solid var(--bad);border-radius:8px;padding:12px 14px;color:#0d314c;margin-top:16px;font-size:15px}
 .done-ref{font-size:24px;font-weight:700;letter-spacing:.02em;background:#e3f1fc;color:#0d314c;border-radius:8px;padding:10px 16px;display:inline-block;margin:6px 0 4px}
 .next{margin:6px 0 0;padding-left:22px;color:var(--mm-text,#44607a)}
@@ -661,6 +665,7 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
       <p class="lead">Check everything below. Use Edit to change a section.</p>
       <div id="review"></div>
       <div id="notready" class="problem" hidden></div>
+      <div class="cf-check"><p class="help">One quick check that you’re a person, then press Submit Application.</p><div id="cfTurnstile"></div></div>
       <div id="problem" class="problem" hidden></div>
       <div class="navrow"><button type="button" class="btn ghost" data-go="back">Back</button><button type="button" class="btn" id="submit">Submit Application</button></div>
     </section>
@@ -712,6 +717,14 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
    later; nothing reaches MISMO until Submit Application is pressed.
    ============================================================================ */
 var FLOW_URL = "https://default867e5d11bde4499fb45e61572f9f33.7c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/14/workflows/583e3a84889549dab947729efec1e285/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=VL2Lkzs9yHWvqWPQFAUJ22HsopKIwSbx_SOaGff2FHk";
+/* CN-174 (approved by Jonna, Dec 4, 2026): before each post of an application to
+   the flow, the page gets a one-time form pass from the save relay (after the
+   Cloudflare Turnstile check) and sends it as relayPass; the flow asks the relay
+   whether it is good. A 404 means passes aren't switched on yet (before CN-175):
+   the application goes without one, as before. One pass per post: a fresh check
+   and pass for every send. The "levels" lookup carries no pass. */
+var RELAY_URL = "https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws"; /* as in assets/session.js */
+var TS_SITEKEY = "0x4AAAAAAGZ04dm-MXsV7nnC", FORM_NAME = "membership-application";
 var STARTED = new Date().toISOString();
 var MAX_LOGO = 5 * 1024 * 1024;
 
@@ -740,6 +753,42 @@ function post(payload,ms){
     body:JSON.stringify(payload),signal:ctl?ctl.signal:undefined}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error("HTTP "+r.status);return r.json().catch(function(){return {};});},function(e){clearTimeout(t);throw e;});
 }
 
+/* ---------- the Cloudflare check and the relay's form pass (CN-174) ---------- */
+var tsId=null;
+var tsWait=0;
+function tsRender(){
+  if(tsId!==null||!$("cfTurnstile"))return;
+  /* Cloudflare's script loads on its own time: wait for it while the Review step is open */
+  if(!window.turnstile){if(step===4&&tsWait++<60)setTimeout(tsRender,500);return;}
+  try{tsId=window.turnstile.render("#cfTurnstile",{sitekey:TS_SITEKEY,action:FORM_NAME});}catch(e){tsId=null;}
+}
+function tsToken(){tsRender();try{return tsId!==null&&window.turnstile?(window.turnstile.getResponse(tsId)||""):"";}catch(e){return "";}}
+function tsReset(){try{if(tsId!==null&&window.turnstile)window.turnstile.reset(tsId);}catch(e){}}
+function passErr(code){var e=new Error(code);e.pass=code;return e;}
+/* resolves to the pass, or "" when passes aren't switched on yet (404); rejects with e.pass set */
+function getPass(){
+  var tok=tsToken(),h={"Content-Type":"application/json"};
+  if(tok)h["X-Turnstile-Token"]=tok;
+  var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort();},20000);
+  return fetch(RELAY_URL+"/forms/forms/pass",{method:"POST",headers:h,body:JSON.stringify({form:FORM_NAME}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){clearTimeout(t);
+      if(r.status===404)return "";
+      return r.json().catch(function(){return {};}).then(function(j){
+        var p=j&&(j.pass||j.relayPass||j.token);
+        if(r.ok&&p)return String(p);
+        var c=String((j&&(j.error||j.code||j.message))||"").toUpperCase();
+        if(/CHECK_NEEDED|CHECK_FAILED|CHECK_UNAVAILABLE|RATE_LIMITED/.test(c))throw passErr(c.match(/CHECK_NEEDED|CHECK_FAILED|CHECK_UNAVAILABLE|RATE_LIMITED/)[0]);
+        if(r.status===429)throw passErr("RATE_LIMITED");
+        if(!tok)throw passErr("CHECK_NEEDED");
+        throw passErr("CHECK_UNAVAILABLE");});},
+      function(){clearTimeout(t);throw passErr("CHECK_UNAVAILABLE");});
+}
+var PASS_MSG={
+  CHECK_NEEDED:"Please finish the check just above the Submit Application button, then press Submit Application again.",
+  CHECK_FAILED:"The check didn’t go through. Please do the check again, then press Submit Application.",
+  CHECK_UNAVAILABLE:"The check isn’t available just now. Nothing was sent: please press Submit Application again in a minute.",
+  RATE_LIMITED:"Too many tries just now. Nothing was sent: please press Submit Application again in a minute."
+};
 
 /* ---------- levels: drawn from whatever list is current ---------- */
 function drawLevels(){
@@ -1015,7 +1064,7 @@ function go(i){if(i>step){for(var k=step;k<i;k++)scan(k,true);}show(i);}
 function show(i){
   step=i;if(i<5)maxStep=Math.max(maxStep,i);
   form.querySelectorAll("[data-step]").forEach(function(p){p.hidden=Number(p.dataset.step)!==i;});
-  if(i===4){$("review").innerHTML=revHtml(collect(),true);$("problem").hidden=true;paintNotReady();}
+  if(i===4){$("review").innerHTML=revHtml(collect(),true);$("problem").hidden=true;paintNotReady();tsRender();}
   paintSteps();
   var top=$("steps");if(window.scrollY>top.offsetTop-20)window.scrollTo({top:Math.max(0,top.offsetTop-20),behavior:"smooth"});
   /* Where they are is part of the draft, but only once there is a draft to add it to. */
@@ -1052,12 +1101,17 @@ $("submit").addEventListener("click",function(){
     logo:LOGO?{name:LOGO.name,type:LOGO.type,size:LOGO.size,ext:(LOGO.name.match(/\.([a-z0-9]+)$/i)||["","bin"])[1].toLowerCase(),data:LOGO.data}:null},a);
   if(FLOW_URL.indexOf("http")!==0){prob.hidden=false;prob.innerHTML="Applications can't be sent from this page yet. Please email <a href=\"mailto:membership@mismo.org\">membership@mismo.org</a>.";return;}
   sending=true;btn.disabled=true;btn.textContent="Sending…";prob.hidden=true;
-  post(payload,60000).then(function(res){
+  getPass().then(function(pass){
+    if(pass)payload.relayPass=pass;else delete payload.relayPass;
+    return post(payload,60000);
+  }).then(function(res){
     if(res&&res.ok===false)throw new Error(res.message||"refused");
     finish(a);
-  }).catch(function(){
-    sending=false;btn.disabled=false;btn.textContent="Submit Application";
-    prob.hidden=false;prob.innerHTML="Your application couldn’t be sent just now. Nothing was lost: press Submit Application again in a minute. If it still doesn’t go through, email <a href=\"mailto:membership@mismo.org\">membership@mismo.org</a>.";
+  }).catch(function(err){
+    sending=false;btn.disabled=false;btn.textContent="Submit Application";tsReset();
+    prob.hidden=false;
+    if(err&&err.pass&&PASS_MSG[err.pass]){prob.textContent=PASS_MSG[err.pass];return;}
+    prob.innerHTML="Your application couldn’t be sent just now. Nothing was lost: press Submit Application again in a minute. If it still doesn’t go through, email <a href=\"mailto:membership@mismo.org\">membership@mismo.org</a>.";
   });
 });
 function finish(a){

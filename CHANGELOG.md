@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-07
+
+- Membership application (apply/): a quick Cloudflare check (Turnstile) sits above Submit Application. On Submit the page gets a one-time form pass from the save relay and sends it to the flow as relayPass; until passes are switched on (CN-175) the relay answers 404 and the application goes without one, as before. Plain-words messages when the check is needed, failed or unavailable; the check resets after any failed send (CN-174).
+
 ## 2026-12-06
 
 - MISMO Connect library downloads: a month too big for one file now comes in parts, and Member 360 reads every part and joins them (falling back to the whole month file when the list has no parts), so big months like November 2026 keep loading (CN-334, CN-316).
