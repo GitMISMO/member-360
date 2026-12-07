@@ -9,6 +9,9 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-07
 
+- Membership Benefits shows nothing for a company that isn't a member: a former member (Deloitte, ended Dec 31, 2025) or a prospect reads "Not a member now (or yet), so no member benefits." A current member keeps its level's benefits through the next Summit before it renews (Kelly, Dec 7, 2026).
+- Tell Someone has MISMO Membership (membership@mismo.org); @Membership or @MISMO Membership in the summary picks it too. Their email's button opens the company's Look Up on the Membership Desk instead of Member 360, which the membership team can't open (Kelly, Dec 7, 2026).
+- The Membership Desk's company list (data/people) now carries, for members, former members and applicants, the read-only facts for the Desk's Look Up: level, member type, status in Aptify, membership dates, the renewal, an application's stage and the member benefits as Membership Benefits shows them. No notes, pipeline, forecast or owner go to the Desk (Jonna, Dec 7, 2026).
 - Membership application (apply/): a quick Cloudflare check (Turnstile) sits above Submit Application. On Submit the page gets a one-time form pass from the save relay and sends it to the flow as relayPass; until passes are switched on (CN-175) the relay answers 404 and the application goes without one, as before. Plain-words messages when the check is needed, failed or unavailable; the check resets after any failed send (CN-174).
 
 ## 2026-12-06
