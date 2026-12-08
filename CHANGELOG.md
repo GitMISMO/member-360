@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-08
+
+- Champion Boot Camp codes (CN-388, CN-390; waiting for Jonna's OK): people at a Champion member ask for the complimentary Boot Camp code from the pop-up on www.mismo.org/events/boot-camp, and Member 360 emails it to them from info@mismo.org and tells the company's Primary and Alternate contacts the count. New in Settings › Champion Boot Camp Codes: the code (Admin and Staff only), "Send As on info@mismo.org is set up" (emails are held until it's ticked) and the list of requests. Each code shows on the company's record under Benefits and counts as a Boot Camp seat until that person shows in a Boot Camp list. The champions list now also carries each company's record key and Aptify ID.
+
 ## 2026-12-07
 
 - People with Member 360 but not Team HQ, the Sponsorship Portal or the Membership Desk now see Team HQ Industry Events, the Sponsorship section, Square Specials and Membership Desk To-Dos: Member 360 reads each system's copy for it through read-only keys (team-hq-member-360, sponsorship-member-360, desk-member-360), and the old reads until those copies are there. A part this sign-in can't read is quietly "Not available" and is not a problem on System Health or in the health report (CN-379, approved by Jonna Dec 7, 2026).
