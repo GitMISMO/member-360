@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-07
 
+- Data housekeeping only, nothing on the page changes: the four download history files from before the split into parts (data/engage-hldl-0, -1 and engage-licdl-0, -1, each over the save relay's 1 MB limit, unchanged since Oct 26, 2026) moved, unchanged, to archive/engage-old/ in member-360-data. The page reads only engage/hldl and engage/licdl and their parts (CN-371).
 - Membership Benefits shows nothing for a company that isn't a member: a former member (Deloitte, ended Dec 31, 2025) or a prospect reads "Not a member now (or yet), so no member benefits." A current member keeps its level's benefits through the next Summit before it renews (Kelly, Dec 7, 2026).
 - Tell Someone has MISMO Membership (membership@mismo.org); @Membership or @MISMO Membership in the summary picks it too. Their email's button opens the company's Look Up on the Membership Desk instead of Member 360, which the membership team can't open (Kelly, Dec 7, 2026).
 - The Membership Desk's company list (data/people) now carries, for members, former members and applicants, the read-only facts for the Desk's Look Up: level, member type, status in Aptify, membership dates, the renewal, an application's stage and the member benefits as Membership Benefits shows them. No notes, pipeline, forecast or owner go to the Desk (Jonna, Dec 7, 2026).
