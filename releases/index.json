@@ -1,5 +1,5 @@
 {
- "live": "20261208-0338",
+ "live": "20261208-0436",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -826,6 +826,13 @@
    "savedAt": "2026-12-08T03:38:16Z",
    "by": "mismo-systems[bot]",
    "how": "published from the test copy: CN-374: forwarded email text to the archive after 1 day"
+  },
+  {
+   "version": "20261208-0436",
+   "sha256": "8d028ff498c998dcf109d9dfa73f78dde7b5e37be0fcf949c1646c89ed0cdfb1",
+   "savedAt": "2026-12-08T04:36:27Z",
+   "by": "mismo-systems[bot]",
+   "how": "published from the test copy: CN-379: Team HQ, Sponsorship and Desk copies through read-only keys"
   }
  ],
  "history": [
@@ -1647,6 +1654,13 @@
    "action": "publish",
    "version": "20261208-0338",
    "replaced": "20261207-2331"
+  },
+  {
+   "at": "2026-12-08T04:36:27Z",
+   "by": "mismo-systems[bot]",
+   "action": "publish",
+   "version": "20261208-0436",
+   "replaced": "20261208-0338"
   }
  ]
 }
