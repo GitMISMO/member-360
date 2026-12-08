@@ -64,7 +64,8 @@ arrives only after sign-in.
   and writes them through the relay with `db.doc("collection/id")` and `db.collection("…")`. Collections include
   orgs, touchpoints, plans, aptify, sends, templates, engage, prospects, deals, sync, settings, issues, outbox,
   outbox-sent, regs, speakers, leaders, bootcamp, meetings, activity, lists, listsends, health, healthcheck,
-  directory, aptifypull, iifinv (read only), iifinvx, mmpic (MyMISMO touchpoint pictures, one file each, CN-107) and
+  directory, aptifypull, iifinv (read only), iifinvx, bccode (Champion Boot Camp code requests, written by the Boot Camp
+  Codes job; the page only reads it), bccodeset (the code and "Send As on info@ is set up", Admin and Staff, CN-390), mmpic (MyMISMO touchpoint pictures, one file each, CN-107) and
   peoplelist (for Team HQ, not a collection: an index `peoplelist` plus pieces `peoplelist-0` … `peoplelist-(n-1)`, CN-205). `aptify/libp` (`aptify-libp.json`, CN-132) is the Aptify
   company of each person in the MISMO Connect library report, `{at, n, m: {personId: companyId}}`.
 - Large collections are saved in numbered parts (`name-0.json`, `name-1.json`…) with an index, and the Aptify
@@ -156,6 +157,7 @@ GitHub's clock is UTC and doesn't change for daylight saving, so a job runs an h
 | **New IIF Members Email** (`iif-new-members.yml`, `scripts/m360_iifnew.py`) | Queues the Wednesday New IIF Members email to Kelly (Jonna on Cc), sent even when nobody is new. Once a week, catching up (CN-169, Dec 4, 2026): from Wednesday 3 PM Eastern, the first try that finds this week's email hasn't gone (`iifreport/state` `lastDate` is not this week's Wednesday) sends it, any day until the next Wednesday 3 PM, so a late or skipped GitHub timer can't lose a week. A missed week is never sent twice: the catch-up lists everyone new since the last email. "Run workflow" by hand only checks the email builds and sends nothing, unless "Email a [Test] copy to Jonna" (`send_test`) is ticked; then a [Test] goes to Jonna only (Dec 6, 2026: by-hand checks were landing in her inbox). Never tick it to check your own work; `--at <Eastern time>` checks the rule without waiting. | Wednesday afternoons with retries into the evening (from 19:41 UTC), early Thursday, then every three hours Thursday through Tuesday (37 minutes past 1, 4, 7 … 22 UTC) |
 | **Membership Applications Report** (`applications-report.yml`) | Queues the end-of-day applications report to Amy, Kelly and Brian. | Weekdays, once, between 4:30 PM and midnight (several tries from 20:37 UTC) |
 | **Deals Quoted to Prospects** (`quotes.yml`) | Builds `data/quotes.json` from the pipeline's forecast amounts, which the membership application flow puts in the membership team's set-up email. | Hourly on weekdays, 6:17 AM to 6:17 PM, and daily at about 5:17 AM; not on each save, to save Actions minutes |
+| **Boot Camp Codes** (`bootcamp-codes.yml`, `scripts/m360_bccode.py`, check `test/bccode.py`) | Champion Boot Camp code requests (CN-388, CN-390): matches each request in `data/bccode-in/` to a Champion, counts the seats, logs it in `data/bccode.json` (`bccode/main`), deletes the request file and queues the emails in `data/outbox.json` from info@mismo.org. Holds every email until `bccodeset/main` has the code and `sendAs` true. Also matches codes to $0 Boot Camp registrations by name. Details: Champion Boot Camp Codes, below. "Run workflow" is a dry run unless unticked. | Each request the flow saves, each change of `bccodeset.json` or `bootcamp-main.json`, and 6:17 AM and 6:17 PM (11:17, 23:17 UTC) |
 | **Website Champions** (`website-champions.yml`) | Publishes champion members and logos to resources.mismo.org/champions/champions.json. | Each time Member 360 saves `champions.json` |
 | **Member Directory Categories** (`directory-categories.yml`, `scripts/m360_directory.py`) | Publishes Lender or Industry per member company to resources.mismo.org/member-directory/categories.json, built from the same saved member list as members.json (`data/directory.json`), so the website's Lender and Industry always match Membership Stats. Individuals are left out. | Each save of `data/directory.json`, and daily at about 5:41 AM (10:41 UTC) |
 | **Member Directory Members** (`directory-members.yml`, `scripts/m360_members.py`) | Publishes every current member (name, level, Lender or Industry, state, city, website; nothing else) to resources.mismo.org/member-directory/members.json. Won't publish fewer than 300 members, or a drop of more than a fifth. | Each save of `data/directory.json`, and daily at about 5:51 AM (10:51 UTC) |
@@ -210,6 +212,7 @@ mirrors it (checked against the Connected Systems map Dec 6, 2026, CN-302); **if
 | MISMO Media | FRAME regulators: `{updated, regulators:[{id (MFFR…), agency, firstName, lastName, title, email, requestedAt, sentAt}]}` | Member 360 reads `media-member-360/file/data/member-360/regulators.json` (read only; a 404 means not shared yet). Each agency becomes an organization of type Regulator, each regulator a contact flagged Regulator (CN-131, CN-132, Dec 1, 2026) | As MISMO Media changes it; read about 32 seconds after opening, then every 30 minutes |
 | MyMISMO (touchpoints staff log at a summit, and their pictures) | `GET <relay>/mymismo/scan/touchpoints` (every summit; `?summit=<id>` for one) → `{items:[{id, summit, reg, name, title, company, rate (Hot, Warm, Cold or blank), note, email, at (ms), by, byName, saved, pic}], summits, partial?}`; `GET <relay>/mymismo/scan/touchpic?summit=&id=` → `{s}` (a JPEG data URL). Read only, the signed-in person's own sign-in (Staff or Admin on Member 360); the routes are in the save relay's Request 12. Each becomes `touchpoints/mm-<summit>-<id>`; what was read is kept in `engage/mymismo`; pictures in `mmpic/p<hash>` (CN-107, Nov 28, 2026) | Each time Member 360 opens (after 25 seconds), then every 30 minutes; a picture only when its touchpoint is shown, once |
 | IIF Planning HQ | Due dates and Done marks of the nine key IIF cycle tasks (keep those task IDs) | Member 360 reads `iif-hq/data/tasks` (read only) | Each time Member 360 opens |
+| Website (www.mismo.org/events/boot-camp, Request a Champion Code pop-up, CN-389, CN-391) | Champion Boot Camp code requests: `{firstName, lastName, email, session}` (session = the Boot Camp's first day, YYYY-MM-DD) | POST to the HTTP address of the flow **Member 360 - Boot Camp Code Requests** (Jonna's account), which saves `data/bccode-in/<id>.json`; the Boot Camp Codes job does the rest (CN-390) | As people ask |
 | MISMO email template | The one MISMO email look (`resources.mismo.org/assets/email-shell.html`) | Fetched at send time; nothing is sent without it | Each send |
 
 ### Going out
@@ -217,6 +220,7 @@ mirrors it (checked against the Connected Systems map Dec 6, 2026, CN-302); **if
 | To | What | Where | How often |
 |---|---|---|---|
 | Members, prospects and staff (email) | Playbook, Targeted List, mention and report emails (System Health alert emails to Jonna stopped with CN-180, Dec 5, 2026), from each sender's own mailbox (Send As) | `member-360/data/outbox` → flow **Member 360 - Send Emails** (on Jonna's account) → `data/outbox-sent` | Within minutes |
+| Champions' people and their Primary and Alternate contacts (email, through the same flow) | The Champion Boot Camp code (to the person only), "no seats left", and the count to the company's contacts, from info@mismo.org (steps `bc-code`, `bc-code-contacts`; Send As on info@mismo.org) | `data/outbox` (Boot Camp Codes job) | Within minutes of a request, once Send As is set up |
 | Membership team (email, through the same flow) | MISMO Money's Square set-up emails (step `mm-square`) and Member 360's new member set-ups | `data/outbox` | When sent |
 | Membership Desk | To-dos: Square and new member set-ups, IIF lenders to turn on (each with the level its IIF payments reach and its matching membership quotation from `aptify-quotes`, via `deskIifLine`), Payment in Process | `membership-desk/data/todos` (Member 360 writes) | Whenever Member 360 is open |
 | Membership Desk | Each member's and prospect's current contacts and roles, for the desk's Contact Updates form, and what happened to each contact update | `membership-desk/data/people` (Member 360 writes; only when something changed). Saved in pieces (CN-125): `people-0` … `people-(n-1)`, each `{ver, i, n, companiesPacked}` and at most 400 KB as the relay stores it, written first, then `people` last as `{pieces:{ver, n, companies}, applied, writtenAt, writtenBy, sig}` with the same new `ver`; pieces numbered n or above left by a longer list are written empty. Every company keeps every contact and title (`deskSplit` and `deskPeoplePush` in the page; the desk's reference splitter is `membership-desk/tests/pieces.js` in GitMISMO.github.io) | When Member 360 opens and every 5 minutes while it stays open |
@@ -233,6 +237,37 @@ mirrors it (checked against the Connected Systems map Dec 6, 2026, CN-302); **if
 
 ---
 
+
+### Champion Boot Camp Codes (Dec 8, 2026, CN-388 and CN-390; waiting for Jonna's OK)
+
+People at a Champion member (Chair, Executive, Associate) ask for the complimentary Boot Camp code from the pop-up on
+www.mismo.org/events/boot-camp (Website, CN-389 and CN-391). No link, no token and no save relay route: the code goes in
+the email itself (Perry, CN-390).
+
+- **The flow, Member 360 - Boot Camp Code Requests** (Jonna builds it, on her account, the forms' pattern): trigger
+  *When an HTTP request is received* (POST, anyone; body `{firstName, lastName, email, session, company?}`; ignore any
+  request whose hidden `company` honeypot field is filled). Then GitHub *Create or update a file* (the same GitHub
+  connection as the 360 Mailbox flow, member-360-data only) at `data/bccode-in/<utcNow ticks>-<guid>.json` with
+  `{firstName, lastName, email, session, at: utcNow(), src: "boot-camp-popup"}`, a new file each time so two requests
+  never collide. Respond 202 `{ok:true}` whatever happened, with `Access-Control-Allow-Origin: https://www.mismo.org`,
+  so the pop-up always shows Check Your Email and never reveals who is a Champion. Give Website the flow's address.
+- **The job** (`scripts/m360_bccode.py`, run by `bootcamp-codes.yml` on each saved request): matches the email's domain
+  to a Primary or Alternate contact's domain of a Chair, Executive or Associate in `data/champions.json` (the page adds
+  each company's `k` and `cid` there; older entries are matched by name). Free domains (the `FREE` list) never match;
+  more than one company, a record it can't find, or more than 3 new seats for one company in a day: `flag`, nothing
+  sent. Seats used for the Boot Camp's year = $0 comp-code registrations in `bootcamp/main` + `orgs/<k>.bootcamp[year]`
+  + codes given here not yet matched to a registration (matched by first and last name, as the lists have no emails).
+  `BEN_BOOT` in the script must stay in step with the page's. The same email asking again (`repeat`) gets the code
+  again, no second seat.
+- **The log**, `bccode/main` `{reqs:{q<id>:{firstName, lastName, email, session, year, at, result (seat, full, repeat,
+  flag, nomatch, incomplete), why, company, k, level, allowance, n, contacts, reg, mail (hold, queued, none)}}}`. The
+  page counts `seat` entries without `reg` in `bootUsed`, lists them on the record's Benefits, and lists every request
+  in Settings › Champion Boot Camp Codes.
+- **The code** is in `bccodeset/main` `{code, sendAs, savedBy, savedAt}`, typed in Settings by Admin or Staff (Perry).
+  Never in a feed, a public file or this repository. The person's email is the only email that carries it.
+- **Held until Send As:** until the code is there and `sendAs` is ticked, nothing goes in the outbox; the first run
+  after both are saved queues every held email. Jonna: give the flow **Member 360 - Send Emails** Send As on
+  info@mismo.org, and add info@mismo.org to Settings › Shared Rules › Who Can Send Email if the flow checks it.
 
 ### Forwarded emails: picks and attendee lists (Dec 3, 2026)
 

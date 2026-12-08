@@ -18,6 +18,7 @@ with a MISMO sign-in). None is in this repository or the page.
 | Events and workgroups | name, company, dates | `data/regs-b*.json` (summit registrations), `meetings-o*.json` (workgroup attendance), `speakers-main.json`, `leaders-main.json` |
 | Downloads and sign-ups | name, email, company, title, date | `data/engage-licdl*.json` (license downloads), `engage-hldl*.json` (MISMO Connect library; the pre-split copies `engage-hldl-0/-1` and `engage-licdl-0/-1` are kept unchanged in `archive/engage-old/`, CN-371), `engage-hllog-0.json` (MISMO Connect sign-ups), `engage-webreg.json` (webinar registrants) |
 | Work with members | names and emails in notes and summaries | `data/touchpoints.json`, `prospects.json`, `deals.json`, `issues.json`, `champions.json` |
+| Champion Boot Camp code requests (CN-390, Dec 8, 2026) | requester's name, work email, Boot Camp date; the company matched | `data/bccode.json` (the log, kept), `data/bccode-in/*.json` (each request until the Boot Camp Codes job logs it, then deleted); the code itself is in `data/bccodeset.json` (not personal) |
 | Applications | applicant's name, email, phone, address | `data/applications.json`, `data/application-pdfs/*.pdf` |
 | Email | senders, recipients, text | `data/mailin.json`, `mailarch-*.json`, `mailfull-*.json` (forwarded emails; one file a day since Dec 6, 2026), `outbox*.json` (emails sent) |
 | Staff | MISMO staff names and emails (who did what) | `data/actlog-*.json`, `settings.json`, `templates.json`, and "by" on every record |
