@@ -1,6 +1,7 @@
 // Member 360 browser checks (Change Notice CN-033, Jonna, Nov 25, 2026; MyMISMO touchpoints, CN-107, Nov 28, 2026;
 // GitHub's hourly limit, CN-117, Nov 29, 2026; library downloads and FRAME regulators from MISMO Media, CN-132, Dec 1, 2026;
-// an accessibility scan of every page with axe-core, CN-224, Dec 6, 2026). Run from this folder:
+// an accessibility scan of every page with axe-core, CN-224, Dec 6, 2026; Member 360's copies in Team HQ, the Sponsorship
+// Portal and the Membership Desk through read-only keys, CN-379, Dec 7, 2026). Run from this folder:
 //   npm install && npx playwright install chromium && npm test            checks the test copy (test/index.html)
 //   node browser.js ../index.html                                         checks another copy of the page
 //   ONLY=accessibility npm test                                             runs only the checks whose name has that word
@@ -346,7 +347,55 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     await P.close();
   });
 
-  /* 6. Accessibility (CN-224): every page in the left menu and every tab of a company's record pass axe-core's
+  /* 6. Member 360's copies in the other systems (CN-379): with a made-up sign-in that has only Member 360, Team HQ
+     Industry Events, Sponsorship Portal Sponsorships, Square Specials and Membership Desk To-Dos are quietly not
+     available (gray, not a problem, so not in the health report); once the read-only keys team-hq-member-360,
+     sponsorship-member-360 and desk-member-360 answer, the four parts are read from data/member-360/ through them */
+  await check('Team HQ, Sponsorship and Membership Desk copies through read-only keys (CN-379)', async () => {
+    const KEYS = ['team-hq-events', 'sponsorship-feed', 'feed-square', 'feed-desk'];
+    const rowsOf = async P => (await P.evaluate(() => window.__m360Health.check())).filter(r => KEYS.includes(r[0]));
+    const waitRead = async (P, re) => { for (let i = 0; i < 40; i++) { const r = await rowsOf(P); if (r.length === 4 && r.every(x => re.test(x[2]) || /^feed-/.test(x[0]))) return r; await P.waitForTimeout(1000); } return rowsOf(P); };
+    /* only Member 360: every other project answers 403 */
+    let s = await open(browser), P = s.page;
+    let rows = await waitRead(P, /Not available/);
+    expect(rows.length === 4 && rows.every(r => r[1] === 'info' && /Not available with this sign-in/.test(r[2])), 'all four should be gray and not available, not a problem: ' + JSON.stringify(rows));
+    await P.click('.hq nav button[data-hq="members"]'); await P.waitForTimeout(1200);
+    await P.click('#v-members .rowbtn[data-k="tst-alpha"]'); await P.waitForTimeout(1500);
+    const sp = await P.evaluate(() => { const x = document.querySelector('#m360-pane [data-part="spf"]'); return x ? x.textContent : ''; });
+    expect(/Not available with your access/.test(sp), 'the Sponsorship section should say quietly that it is not available: ' + JSON.stringify(sp));
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+    /* the keys are there: the copies are read through them, and the old reads are not needed */
+    const b64 = o => ({ content: Buffer.from(JSON.stringify(o)).toString('base64') }), now = new Date(Date.now() + OFFSET).toISOString();
+    const COPY = {
+      '/team-hq-member-360/file/data/member-360/events.json': { docs: { 'events/ev1': { id: 'ev1', name: 'Test Industry Expo', start: '2026-10-01', end: '2026-10-02', city: 'Testville', status: 'Going',
+        contacts: [{ id: 'c1', name: 'Pat Example', company: 'Alpha Test Lending', title: 'VP', email: 'pat@tst-alpha.example', follow: true, note: '' }] } } },
+      '/sponsorship-member-360/file/data/member-360/feed-member360.json': { updated: now, checked: now, count: 1, companies: [{ cid: '900001', name: 'Alpha Test Lending',
+        sponsorships: [{ event: 'Test Summit', package: 'Gold', amount: 5000, status: 'Paid' }] }] },
+      '/desk-member-360/file/data/member-360/square.json': { writtenAt: now, members: {} },
+      '/desk-member-360/file/data/member-360/todos.json': { writtenAt: now, todos: [] } };
+    const seen = {};
+    const relay = async (req, u) => { const p = u.split('.on.aws')[1].split('?')[0]; if (req.method() !== 'GET') return null;
+      if (COPY[p]) { seen[p] = (seen[p] || 0) + 1; return { contentType: 'application/json', body: JSON.stringify(b64(COPY[p])) }; }
+      /* the desk's own square and todos are still read by the part that writes the to-dos (Staff and Admin with desk access) */
+      if (/^\/(team-hq\/data\/events|sponsorship\/data\/feed-member360)$/.test(p)) seen.old = (seen.old || 0) + 1;
+      return null; };
+    s = await open(browser, { relay }); P = s.page;
+    rows = await waitRead(P, /^Read /);
+    const by = k => rows.find(r => r[0] === k) || [];
+    expect(by('team-hq-events')[1] === 'ok' && /Read 1 contact from 1 event/.test(by('team-hq-events')[2]), 'Team HQ events should be read from the copy: ' + JSON.stringify(rows));
+    expect(by('sponsorship-feed')[1] === 'ok' && /Read 1 company/.test(by('sponsorship-feed')[2]), 'the sponsorship feed should be read from the copy: ' + JSON.stringify(rows));
+    expect(by('feed-desk')[1] === 'ok' && by('feed-square')[1] === 'info' && !/Not available/.test(by('feed-square')[2]), 'the desk to-dos and Square specials should be read from the copies: ' + JSON.stringify(rows));
+    expect(Object.keys(COPY).every(p => seen[p]) && !seen.old, 'every copy, and none of the old reads, should be used: ' + JSON.stringify(seen));
+    await P.click('.hq nav button[data-hq="members"]'); await P.waitForTimeout(1200);
+    await P.click('#v-members .rowbtn[data-k="tst-alpha"]'); await P.waitForTimeout(1500);
+    const sp2 = await P.evaluate(() => { const x = document.querySelector('#m360-pane [data-part="spf"]'); return x ? x.textContent : ''; });
+    expect(/Test Summit/.test(sp2), 'Alpha\'s Sponsorship section should show the copy\'s sponsorship: ' + JSON.stringify(sp2.slice(0, 300)));
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+  });
+
+  /* 7. Accessibility (CN-224): every page in the left menu and every tab of a company's record pass axe-core's
      WCAG 2.2 A and AA rules (labels, contrast, keyboard use), and the left menu works from the keyboard alone */
   await check('Accessibility scan: every page and a company record (labels, contrast, keyboard use)', async () => {
     /* opened as it would be live (editing on, still only the pretend relay), so controls the test copy disables are scanned too */
