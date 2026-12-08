@@ -1,5 +1,5 @@
 {
- "live": "20261207-2331",
+ "live": "20261208-0338",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -819,6 +819,13 @@
    "savedAt": "2026-12-07T23:31:52Z",
    "by": "MISMOGH",
    "how": "published from the test copy: No benefits for non-members (Deloitte); MISMO Membership in Tell Someone; Look Up facts for the Membership Desk"
+  },
+  {
+   "version": "20261208-0338",
+   "sha256": "7ac003f1b4d25aaa1dd11cc87b592d61f49861df3117b6c06d77262c0968f4fe",
+   "savedAt": "2026-12-08T03:38:16Z",
+   "by": "mismo-systems[bot]",
+   "how": "published from the test copy: CN-374: forwarded email text to the archive after 1 day"
   }
  ],
  "history": [
@@ -1633,6 +1640,13 @@
    "action": "publish",
    "version": "20261207-2331",
    "replaced": "20261206-2356"
+  },
+  {
+   "at": "2026-12-08T03:38:16Z",
+   "by": "mismo-systems[bot]",
+   "action": "publish",
+   "version": "20261208-0338",
+   "replaced": "20261207-2331"
   }
  ]
 }
