@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-07
 
+- Forwarded 360@ emails: the text of a logged or Not needed email now moves out of data/mailin into the weekly mailarch archive after 1 day instead of 2 (nothing deleted; it opens the same way). A one-time move tonight took mailin from 751 KB to under 700 KB (CN-374, approved by Jonna Dec 7, 2026).
 - Data housekeeping only, nothing on the page changes: data/own-index no longer lists engage/hldl-0, -1 and engage/licdl-0, -1 (archived in CN-371). Saved the way the page saves the index (read with its version, drop the four entries, save, retry on a conflict). The download history still opens from engage/hldl and engage/licdl and their parts: 19,534 MISMO Connect and 16,657 license rows (CN-373).
 - Data housekeeping only, nothing on the page changes: the four download history files from before the split into parts (data/engage-hldl-0, -1 and engage-licdl-0, -1, each over the save relay's 1 MB limit, unchanged since Oct 26, 2026) moved, unchanged, to archive/engage-old/ in member-360-data. The page reads only engage/hldl and engage/licdl and their parts (CN-371).
 - Membership Benefits shows nothing for a company that isn't a member: a former member (Deloitte, ended Dec 31, 2025) or a prospect reads "Not a member now (or yet), so no member benefits." A current member keeps its level's benefits through the next Summit before it renews (Kelly, Dec 7, 2026).
