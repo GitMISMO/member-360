@@ -5839,8 +5839,8 @@ function fillRegs(o,box){
 function engOf(o){const e=(ENG.orgs||{})[o.k]||{};return {certs:e.certs||[],spons:e.spons||[],people:CERTP?(CERTP[o.k]||[]):(e.people||[])};}
 
 /* ---------- contacts: Aptify list plus staff edits saved in Member 360 (orgs/{k}.contacts) ---------- */
-/* Compliance added (Amy, Oct 27, 2026) */
-const CROLES=["Primary","Alternate","Billing","Marketing","Compliance","Authorized Signer","Voting Rep","Voting Alternate","VIP","Senior Advisor","IIF Primary","IIF Secondary","IIF Billing","IIF Rep"];
+/* Compliance added (Amy, Oct 27, 2026); Board Member added, a MISMO-only role like VIP that never goes to Aptify or the Membership Desk (Amy, Dec 9, 2026) */
+const CROLES=["Primary","Alternate","Billing","Marketing","Compliance","Authorized Signer","Voting Rep","Voting Alternate","VIP","Board Member","Senior Advisor","IIF Primary","IIF Secondary","IIF Billing","IIF Rep"];
 function ckey(p,i){return p.email?"e:"+p.email.toLowerCase():p.name?"n:"+norm(p.name):"i:"+i;}
 /* contacts kept up to date from Aptify (Jonna, Nov 18, 2026): the weekly workbook's All Contacts sheet lists active people with
    an email who have bought, received or been billed for anything MISMO. Each contact already on a record is matched to its
