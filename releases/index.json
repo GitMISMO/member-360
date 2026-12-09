@@ -1,5 +1,5 @@
 {
- "live": "20261209-0037",
+ "live": "20261209-0147",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -840,6 +840,13 @@
    "savedAt": "2026-12-09T00:37:13Z",
    "by": "MISMOGH",
    "how": "published from the test copy"
+  },
+  {
+   "version": "20261209-0147",
+   "sha256": "fc575ba48b871996769a1c5d0d0221397fe1eb7591a73915959d5da778a5da88",
+   "savedAt": "2026-12-09T01:47:49Z",
+   "by": "mismo-systems[bot]",
+   "how": "published from the test copy: CN-416, CN-417: company records in pieces; forwarded emails by day (approved by Jonna, Dec 8, 2026)"
   }
  ],
  "history": [
@@ -1675,6 +1682,13 @@
    "action": "publish",
    "version": "20261209-0037",
    "replaced": "20261208-0436"
+  },
+  {
+   "at": "2026-12-09T01:47:49Z",
+   "by": "mismo-systems[bot]",
+   "action": "publish",
+   "version": "20261209-0147",
+   "replaced": "20261209-0037"
   }
  ]
 }

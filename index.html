@@ -296,7 +296,23 @@
   var POLL_MS = 120000, IDLE_POLL_MS = 180000, IDLE_AFTER = 10 * 60000, COOL_POLL_MS = 1800000;
   /* collections whose documents each get a file of their own (the big synced ones) */
   var OWN = ['activity', 'regs', 'sync', 'meetings', 'speakers', 'leaders', 'bootcamp', 'engage', 'aptify', 'mmpic'];   /* mmpic: MyMISMO touchpoint pictures, one file each (CN-107) */
-  function hot(name) { return !/-|^own-index$|^orgsdata|^names$/.test(name); }
+  /* CN-417 (approved by Jonna, Dec 8, 2026): the company records (collection orgs) are saved in 16 pieces, orgs-s00 ...
+     orgs-s15, picked by a hash of the record key, so changing one company rewrites only the piece holding it (about 40 KB)
+     instead of the whole 600 KB list. After each piece is saved, its new version is noted in the small index orgs-ix
+     (docs "orgs-ix/s<nn>": {sha, at, by}); other open copies read orgs-ix every 2 minutes and read again only the piece
+     whose version changed. The pieces themselves are re-read every 30 minutes as a backstop. data/orgs.json is no longer
+     saved: it stays in the repository as it was when the pieces were made (scripts/m360_orgs_split.py). */
+  var SHARD = { orgs: 16 };
+  function shardName(coll, n) { return coll + '-s' + (n < 10 ? '0' : '') + n; }
+  function shardOf(coll, id) {
+    var h = 0x811c9dc5, s = String(id);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return shardName(coll, h % SHARD[coll]);
+  }
+  function shardFiles(coll) { var a = []; for (var i = 0; i < SHARD[coll]; i++) a.push(shardName(coll, i)); return a; }
+  function shardColl(name) { var m = /^([a-z]+)-s\d\d$/.exec(name); return m && SHARD[m[1]] ? m[1] : ''; }
+  function ixColl(name) { var m = /^([a-z]+)-ix$/.exec(name); return m && SHARD[m[1]] ? m[1] : ''; }
+  function hot(name) { return !!ixColl(name) || !/-|^own-index$|^orgsdata|^names$/.test(name); }
   var FLUSH_MS = 350, RETRY_MS = 8000;
   var MAX_FILE = 940000;        /* the relay takes at most 1,000,000 bytes a save */
 
@@ -326,6 +342,7 @@
     var seg = String(path).split('/');
     if (seg.length !== 2) throw err('invalid_argument', 'Not a document path: ' + path);
     if (OWN.indexOf(seg[0]) >= 0) return { file: safe(seg[0] + '-' + seg[1]).slice(0, 40), own: true, coll: seg[0], id: seg[1] };
+    if (SHARD[seg[0]]) return { file: shardOf(seg[0], seg[1]), coll: seg[0], id: seg[1] };
     return { file: safe(seg[0]).slice(0, 40), coll: seg[0], id: seg[1] };
   }
   function parentOf(path) { var s = String(path).split('/'); return s.slice(0, -1).join('/'); }
@@ -433,6 +450,29 @@
     });
   }
   var previewWarned = 0;
+  /* CN-417: note a piece's new version in its collection's index, so other open copies read that piece again */
+  var IXSEEN = {};
+  function markShard(f) {
+    var coll = shardColl(f.name), r = file(coll + '-ix'), path = coll + '-ix/' + f.name.slice(coll.length + 1);
+    var v = { sha: f.sha || '', at: new Date().toISOString(), by: myId() };
+    IXSEEN[path] = v.sha;
+    r.pending.push({ kind: 'set', path: path, data: v, res: function () {}, rej: function () {} });
+    r.view = null;
+    if (!r.loaded) ensure(r).catch(function () {}); else notify(r, true);
+    schedule(r, FLUSH_MS);
+  }
+  /* the index changed: read again each piece whose noted version this copy hasn't seen */
+  function ixChanged(f) {
+    var coll = ixColl(f.name), v = viewOf(f); if (!coll || !v) return;
+    Object.keys(v.docs).forEach(function (path) {
+      var d = v.docs[path] || {}, sha = String(d.sha || ''), name = coll + '-' + idOf(path), was = IXSEEN[path];
+      IXSEEN[path] = sha;
+      if (was === undefined || was === sha) return;
+      var sf = F[name];
+      if (!sf || !sf.loaded || sf.loading || sf.flushing || sf.pending.length || sf.sha === sha) return;
+      sf.polledAt = now(); load(sf).catch(function () {});
+    });
+  }
   /* files that hold one document each are listed in own-index, so a collection can be read back */
   function register(path, present) {
     var r = file('own-index');
@@ -472,6 +512,7 @@
         if (JSON.stringify(next, null, 2).length > MAX_FILE) throw err('TOO_BIG', 'This part of Member 360 has grown too big to save in one piece.');
         return put(f.name, { content: next, sha: f.sha }).then(function (b) {
           f.server = next; f.sha = (b && b.sha) || f.sha; f.loadedAt = now();
+          if (shardColl(f.name)) markShard(f);
           f.pending = f.pending.filter(function (op) { return batch.indexOf(op) < 0; }); f.view = null;
           batch.forEach(function (op) { op.res(); });
           notify(f, false);
@@ -539,6 +580,10 @@
   }
   function collDocs(coll) {
     var out = {};
+    if (SHARD[coll]) {
+      shardFiles(coll).forEach(function (n) { var v = viewOf(file(n)); if (v) Object.keys(v.docs).forEach(function (p) { if (parentOf(p) === coll) out[p] = v.docs[p]; }); });
+      return out;
+    }
     if (isOwn(coll)) {
       ownPaths(coll).forEach(function (p) { var f = F[place(p).file]; if (f && f.loaded) { var d = docIn(f, p); if (d !== null) out[p] = d; } });
       return out;
@@ -549,10 +594,12 @@
   }
   /* the files a collection's listeners depend on */
   function filesOfColl(coll) {
+    if (SHARD[coll]) return [coll + '-ix'].concat(shardFiles(coll));
     if (!isOwn(coll)) return [place(coll + '/x').file];
     return ['own-index'].concat(ownPaths(coll).map(function (p) { return place(p).file; }));
   }
   function loadColl(coll) {
+    if (SHARD[coll]) return Promise.all(filesOfColl(coll).map(function (n) { return ensure(file(n)); }));
     if (!isOwn(coll)) return ensure(file(place(coll + '/x').file));
     return ensure(file('own-index')).then(function () {
       return Promise.all(ownPaths(coll).map(function (p) { return ensure(file(place(p).file, true)); }));
@@ -566,6 +613,7 @@
       metadata: { hasPendingWrites: !!pending, fromCache: false } };
   }
   function notify(f, pending) {
+    if (!pending && ixColl(f.name)) ixChanged(f);
     if (f.name === 'own-index') collL.forEach(function (l) {   /* a new own document: load it */
       if (isOwn(l.coll)) ownPaths(l.coll).forEach(function (p) { var of = file(place(p).file, true); if (!of.loaded && !of.loading) ensure(of).catch(function () {}); });
     });
@@ -4757,6 +4805,38 @@ if(OLK){document.documentElement.classList.add("olk");
 /* MBA IT changed the 360 mailbox's address from 360@mba.org to 360@mismo.org (Jonna, Nov 29, 2026) */ const M360_ADDR="360@mismo.org";
 const M360_RELAY="https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/member-360/data/mailin";
 const M360={busy:false,docs:{},timer:null,started:false};
+/* ---------- forwarded emails by day (CN-416, approved by Jonna, Dec 8, 2026) ----------
+   data/mailin is the 360 Mailbox flow's inbox: every save rewrote the whole file (about 600 KB, 355 saves in a week). Each
+   night the member-360-data job "Mail-in by Day and Company Pieces" (scripts/m360_mailin_days.py) moves emails that are
+   logged or set aside and more than 2 days old (by received) out of mailin, whole, into mailin-YYYY-MM-DD (the day it was
+   received, UTC), and lists the days in mailin-days ({docs:{"mailin-days/main":{days:{"YYYY-MM-DD":{n,at}}}}}). Emails
+   that need a company, are still waiting, or made a prospect not yet checked (Looks Right) are never moved. So mailin keeps
+   only the last two days, and each save is small. M360.live is mailin as read; M360.old is every day file put together
+   (read about 25 seconds after opening and every 3 hours; a day file is read again only when its "at" changes, and kept in
+   this browser); M360.docs is both, the inbox winning. Bring Back or Looks Right on a moved email copies it back into mailin
+   with the change, and the next night's move files it again. Nothing is deleted. */
+M360.live={};M360.old={};
+Object.defineProperty(M360,"docs",{configurable:true,enumerable:true,
+  get(){if(M360._ml!==M360.live||M360._mo!==M360.old){M360._ml=M360.live;M360._mo=M360.old;M360._m=Object.keys(M360.old).length?Object.assign({},M360.old,M360.live):M360.live;}return M360._m;},
+  set(v){M360.live=v||{};}});
+function m360All(docs){return Object.keys(M360.old).length?Object.assign({},M360.old,docs||{}):(docs||{});}
+async function m360Days(){
+  if(M360.daysBusy)return;M360.daysBusy=true;
+  try{const tok=ResourcesSession.token();if(!tok)return;
+    const get=async n=>{const r=await fetch(M360_RELAY.replace(/mailin$/,encodeURIComponent(n)),{cache:"no-store",headers:{Authorization:"Bearer "+tok}});if(r.status===404)return null;if(!r.ok)throw new Error(n+" "+r.status);return r.json();};
+    const ix=await get("mailin-days"),days=(((ix&&ix.data&&ix.data.docs)||{})["mailin-days/main"]||{}).days||{};
+    M360.dayDocs=M360.dayDocs||{};let changed=false;
+    for(const day of Object.keys(days).sort()){const at=String((days[day]||{}).at||""),key="m360.mailday."+day;
+      if(M360.dayDocs[day]&&M360.dayDocs[day].at===at)continue;
+      let got=null;try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&c.at===at&&c.docs)got=c.docs;}catch(e){}
+      if(!got){try{const r=await get("mailin-"+day);got=(r&&r.data&&r.data.docs)||{};try{localStorage.setItem(key,JSON.stringify({at,docs:got}));}catch(e){}}catch(e){console.error("forwarded emails by day",e);continue;}}
+      M360.dayDocs[day]={at,docs:got};changed=true;}
+    if(changed){const all={};Object.keys(M360.dayDocs).sort().forEach(d=>Object.assign(all,M360.dayDocs[d].docs));M360.old=all;
+      try{m360Tray();}catch(e){}try{m3hFwdFill();}catch(e){}}
+  }catch(e){console.error("forwarded emails by day",e);}
+  finally{M360.daysBusy=false;}}
+setTimeout(function m360DaysLoop(){m360Days();setTimeout(m360DaysLoop,3*36e5);},25000);
+window.__m360Mail={days:()=>m360Days(),mark:(id,st)=>m360Mark(id,st),state:M360};   /* for the browser checks (checks/browser.js 8) */
 const M360_STAFF=/@(mismo|mba|mortgagebankers)\.org$/i;
 function m360Me(){try{return String((ResourcesSession.current()||{}).email||"").toLowerCase().split("@")[0];}catch(e){return "";}}
 function m360Local(a){const m=String(a||"").toLowerCase().match(/([a-z0-9._%+'-]+)@([a-z0-9.-]+)/);return m?m[1].split("+")[0]:"";}
@@ -5039,8 +5119,8 @@ async function m360Run(){
         /* Dec 3, 2026: earlier picks for the same outside person, then a staff-only email read for its company (see the rules above m360Run) */
         let done3=false;
         if(!one&&c.length>1){const lv=m360ByLevel(m,c);if(lv){cc=[lv];one=true;}}
-        if(!one){const th=m360Thread(m,docs,id);if(th&&(!c.length||c.includes(th))){cc=[th];one=true;}}
-        if(!one){const pr=m360Prior(m,docs,id);if(pr&&(!c.length||c.includes(pr))){cc=[pr];one=true;}}
+        if(!one){const th=m360Thread(m,m360All(docs),id);if(th&&(!c.length||c.includes(th))){cc=[th];one=true;}}
+        if(!one){const pr=m360Prior(m,m360All(docs),id);if(pr&&(!c.length||c.includes(pr))){cc=[pr];one=true;}}
         if(!one&&!c.length&&m360Inner(m)){const nmI=m360InnerNamed(m),byN=m360ByName(d)||"";
           if(nmI.length&&m360CompAsk(m)&&M360_STAFF.test(String(m.from||d.from||""))){const yr=m360CompYear(m);d.st="logged";d.org=nmI[0].k;d.orgs=nmI.map(o=>o.k);d.why="A request for "+yr+" complimentary memberships: each company named is marked Comped for "+yr;
             nmI.forEach(o=>{logged.push([o,m,id]);COMP3.push([o,yr,m,byN]);});done3=true;}
@@ -5069,7 +5149,7 @@ async function m360Run(){
   finally{M360.busy=false;m360Tray();try{m360Log();}catch(e){}}
 }
 function m360Mark(id,st,nm,ex){
-  (async()=>{try{const r=await m360Rel(null),docs=r.data.docs;if(docs[id]){docs[id].st=st;docs[id].doneAt=new Date().toISOString();if(nm)docs[id].orgName=nm;if(ex)Object.assign(docs[id],ex);}await m360Rel({content:{docs},sha:r.sha});M360.docs=docs;}catch(e){console.error("mail-in mark",e);}m360Tray();try{m360Log();}catch(e){}})();
+  (async()=>{try{const r=await m360Rel(null),docs=r.data.docs;if(!docs[id]&&M360.old[id])docs[id]=JSON.parse(JSON.stringify(M360.old[id]));/* moved to its day file (CN-416): back into the inbox with the change */if(docs[id]){docs[id].st=st;docs[id].doneAt=new Date().toISOString();if(nm)docs[id].orgName=nm;if(ex)Object.assign(docs[id],ex);}await m360Rel({content:{docs},sha:r.sha});M360.docs=docs;}catch(e){console.error("mail-in mark",e);}m360Tray();try{m360Log();}catch(e){}})();
 }
 /* Activity: read a forwarded email, and see where it was logged (Jonna, Nov 9, 2026). One that still needs a
    company opens the Pick dialog, which shows the whole email too. */
@@ -9384,7 +9464,7 @@ function m3hFwdFill(el){
   el=el||document.getElementById("m3h-fwd");
   const docs=(typeof M360!=="undefined"&&M360.docs)||{},ids=Object.keys(docs);
   /* not read yet (the opener hasn't run the mail-in, or this is the test copy): read it once, then fill again */
-  if(!ids.length&&!m3hFwdFill.read&&typeof M360!=="undefined"){m3hFwdFill.read=true;m360Rel(null).then(r=>{if(!Object.keys(M360.docs||{}).length)M360.docs=(r&&r.data&&r.data.docs)||{};m3hFwdFill();}).catch(e=>console.error("forwarded emails",e));}
+  if(typeof M360!=="undefined"&&!Object.keys(M360.live||{}).length&&!m3hFwdFill.read){m3hFwdFill.read=true;m360Rel(null).then(r=>{if(!Object.keys(M360.live||{}).length)M360.docs=(r&&r.data&&r.data.docs)||{};m3hFwdFill();}).catch(e=>console.error("forwarded emails",e));}
   try{if(paneK==="fwd:list"&&document.body.classList.contains("paneon"))m360FwdPane();}catch(e){}
   if(!el)return;
   const need=m360FwdNeed(docs),wait=ids.filter(id=>docs[id]&&!docs[id].st).length;
@@ -9402,7 +9482,7 @@ function m3hFwdFill(el){
   el.appendChild(h("div",{class:"m3h-sub",style:"margin-top:10px"},bits.join(" · ")+(need.length?" · Click to read them and pick":"")));
 }
 function m360FwdNew(docs){return Object.keys(docs).filter(id=>{const d=docs[id];return d&&d.mk&&d.org&&d.st==="logged"&&!d.mkOk;}).sort((a,b)=>String(docs[b].received||"").localeCompare(String(docs[a].received||"")));}
-function m360MkOk(id){(async()=>{try{const r=await m360Rel(null),docs=r.data.docs;if(docs[id])docs[id].mkOk=new Date().toISOString();await m360Rel({content:{docs},sha:r.sha});M360.docs=docs;}
+function m360MkOk(id){(async()=>{try{const r=await m360Rel(null),docs=r.data.docs;if(!docs[id]&&M360.old[id])docs[id]=JSON.parse(JSON.stringify(M360.old[id]));if(docs[id])docs[id].mkOk=new Date().toISOString();await m360Rel({content:{docs},sha:r.sha});M360.docs=docs;}
   catch(e){console.error("mail-in prospect ok",e);toast("Couldn't save that. Try again.",true);}try{m3hFwdFill();}catch(e){}})();}
 /* the prospects made from emails, until someone says the name is right */
 function m360FwdNewList(body,docs){const L=m360FwdNew(docs);if(!L.length)return;
@@ -9872,7 +9952,7 @@ function m3gDress(){const v=$("v-settings");if(!v)return;let top=$("m3g-top");if
   const pump=()=>{while(act<MAXN){let j=Q[0].shift()||Q[1].shift();if(!j){if(!Q[2].length||(window.__m3oLoading&&actBg>=BGMAX))return;j=Q[2].shift();}act++;if(j.bg)actBg++;j.go();}};
   const line=(rank,run)=>new Promise((res,rej)=>{const bg=rank===2;Q[rank].push({bg,go:()=>{let p;try{p=Promise.resolve(run());}catch(e){p=Promise.reject(e);}p.then(res,rej).finally(()=>{act--;if(bg)actBg--;pump();});}});pump();});
   const PRE={};let preOn=false;
-  const CORE=["own-index","mismo-money-paid","mismo-money-square","outbox-sent","trkpatch","mailin","applications","orgs","plans","touchpoints","sends","templates","prospects","issues","iifinv","iifinvx","aptify-main","aptify-iifq","aptify-ordermap","aptify-iifnew","aptify-quotes","aptify-roles","aptify-terms","outbox","deals","settings","acthide"];
+  const CORE=["own-index","mismo-money-paid","mismo-money-square","outbox-sent","trkpatch","mailin","applications","orgs-ix","orgs-s00","orgs-s01","orgs-s02","orgs-s03","orgs-s04","orgs-s05","orgs-s06","orgs-s07","orgs-s08","orgs-s09","orgs-s10","orgs-s11","orgs-s12","orgs-s13","orgs-s14","orgs-s15","plans","touchpoints","sends","templates","prospects","issues","iifinv","iifinvx","aptify-main","aptify-iifq","aptify-ordermap","aptify-iifnew","aptify-quotes","aptify-roles","aptify-terms","outbox","deals","settings","acthide"];
   const prefetch=(base,hdrs)=>{if(preOn)return;preOn=true;const d=new Date(),ym=x=>"actlog-"+x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0");CORE.concat([ym(d),ym(new Date(d.getFullYear(),d.getMonth()-1,1))]).forEach(n=>{const url=base+"member-360/data/"+encodeURIComponent(n);const p=line(1,()=>f0.call(window,url,{method:"GET",cache:"no-store",headers:hdrs}));p.catch(()=>{});PRE[url]={t:performance.now(),p};});};
   const f1=function(input,init){
     const url=typeof input==="string"?input:(input&&input.url)||"";
@@ -12651,7 +12731,7 @@ function hlRuleChecks(){const R=[];
      while the page is still opening doesn't send a false alert (Jonna, Nov 18, 2026) */
   ck("Every merged record points to a record that exists",()=>{const rd=t=>t[0]==="n"?!!EXTRA.mmAt:t[0]==="p"?!!EXTRA.manualAt:true;return Object.keys(OV).filter(k=>OV[k]&&OV[k].mergedInto&&!BY[OV[k].mergedInto]&&rd(String(OV[k].mergedInto))).slice(0,10);},[]);
   return R;}
-const HL_FILES=["outbox","mailin","trkpatch","touchpoints","activity","orgs","issues","deals","lists","listsends","health","settings","templates","engage","plans","sends"];
+const HL_FILES=["outbox","mailin","mailin-days","trkpatch","touchpoints","activity","orgs-ix","orgs-s00","orgs-s01","orgs-s02","orgs-s03","orgs-s04","orgs-s05","orgs-s06","orgs-s07","orgs-s08","orgs-s09","orgs-s10","orgs-s11","orgs-s12","orgs-s13","orgs-s14","orgs-s15","issues","deals","lists","listsends","health","settings","templates","engage","plans","sends"];
 async function hlStorage(){const st=HL.store||{};if(st.at&&hlAge(st.at)*24<6)return st;const out=[];/* each file measured as the relay stores it (indented), and a file the relay can no longer read shows red; the desk's people list sat unreadable at 1.1 MB for days without a sign here (Jonna, Nov 28, 2026) */const one=async(n,url)=>{try{const r=await fetch(url,{headers:{Authorization:"Bearer "+m3tok()},cache:"no-store"});const t=await r.text();if(!r.ok){if(/CORRUPT|not valid JSON/i.test(t))out.push({n,len:1e9,bad:true});return;}let len=t.length,d=null;try{const j=JSON.parse(t);d=j&&j.data!==undefined?j.data:j;len=JSON.stringify(d,null,2).length;}catch(e){}out.push({n,len});return d;}catch(e){}};for(const n of HL_FILES.concat(["peoplelist","aptify-main","prospects"])){const d=await one(n,M360_R+"/data/"+n);/* Team HQ's people list in pieces (CN-205): each piece measured too */if(n==="peoplelist"&&d&&d.pieces){const k=Math.min(50,+d.pieces.n||0);for(let i=0;i<k;i++)await one("peoplelist-"+i,M360_R+"/data/peoplelist-"+i);}}if(typeof DESK_R!=="undefined")for(const n of ["people","todos","done","invoices","applications"]){const d=await one("Membership Desk "+n,DESK_R+n);/* the people list in pieces (CN-125): each piece measured too */if(n==="people"&&d&&d.pieces){const k=Math.min(50,+d.pieces.n||0);for(let i=0;i<k;i++)await one("Membership Desk people-"+i,DESK_R+"people-"+i);}}out.sort((a,b)=>b.len-a.len);HL.store={at:new Date().toISOString(),files:out};return HL.store;}
 async function hlExtra(rows){
   try{const R=hlRuleChecks(),bad=R.filter(x=>!x.ok);HL.checks=R;
