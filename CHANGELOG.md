@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-09
+
+- Contacts: Board Member is a new contact role (Amy, Dec 9, 2026). Like VIP and Senior Advisor it is MISMO's own: it stays in Member 360 and never goes to Aptify or the Membership Desk.
+
 ## 2026-12-08
 
 - Smaller saves (CN-416, CN-417, approved by Jonna): the company records are saved in 16 small pieces (`orgs-s00` … `orgs-s15`, with the index `orgs-ix`), so changing one company rewrites about 40 KB instead of the whole 600 KB list; and forwarded 360@ emails that are logged or set aside and over two days old move each night into a file per day (`mailin-YYYY-MM-DD`), so the 360@ inbox file stays small. Nothing looks different and nothing is deleted.
