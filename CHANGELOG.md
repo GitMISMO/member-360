@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-08
 
+- Smaller saves (CN-416, CN-417, approved by Jonna): the company records are saved in 16 small pieces (`orgs-s00` … `orgs-s15`, with the index `orgs-ix`), so changing one company rewrites about 40 KB instead of the whole 600 KB list; and forwarded 360@ emails that are logged or set aside and over two days old move each night into a file per day (`mailin-YYYY-MM-DD`), so the 360@ inbox file stays small. Nothing looks different and nothing is deleted.
 - Champion Boot Camp codes (CN-388, CN-390; waiting for Jonna's OK): people at a Champion member ask for the complimentary Boot Camp code from the pop-up on www.mismo.org/events/boot-camp, and Member 360 emails it to them from info@mismo.org and tells the company's Primary and Alternate contacts the count. New in Settings › Champion Boot Camp Codes: the code (Admin and Staff only), "Send As on info@mismo.org is set up" (emails are held until it's ticked) and the list of requests. Each code shows on the company's record under Benefits and counts as a Boot Camp seat until that person shows in a Boot Camp list. The champions list now also carries each company's record key and Aptify ID.
 
 ## 2026-12-07

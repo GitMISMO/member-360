@@ -62,7 +62,7 @@ arrives only after sign-in.
 
 - `data/<collection>.json`: one file per collection, shaped `{"docs": {"<collection>/<id>": {...}}}`. The page reads
   and writes them through the relay with `db.doc("collection/id")` and `db.collection("…")`. Collections include
-  orgs, touchpoints, plans, aptify, sends, templates, engage, prospects, deals, sync, settings, issues, outbox,
+  orgs (in 16 pieces since Dec 8, 2026, CN-417: see Smaller Saves, below), touchpoints, plans, aptify, sends, templates, engage, prospects, deals, sync, settings, issues, outbox,
   outbox-sent, regs, speakers, leaders, bootcamp, meetings, activity, lists, listsends, health, healthcheck,
   directory, aptifypull, iifinv (read only), iifinvx, bccode (Champion Boot Camp code requests, written by the Boot Camp
   Codes job; the page only reads it), bccodeset (the code and "Send As on info@ is set up", Admin and Staff, CN-390), mmpic (MyMISMO touchpoint pictures, one file each, CN-107) and
@@ -104,7 +104,7 @@ arrives only after sign-in.
    - the page safety list (Content-Security-Policy) is there
    - `index.html` is a published version
    - the test copy can be published
-   - the browser checks pass on the test copy (`checks/browser.js`, its own job: the Back button, MyMISMO touchpoints, a forced GitHub rate limit that must keep a save and send it after, and the library downloads and FRAME regulators from MISMO Media, CN-132, and the accessibility scan of every page, CN-224)
+   - the browser checks pass on the test copy (`checks/browser.js`, its own job: the Back button, MyMISMO touchpoints, a forced GitHub rate limit that must keep a save and send it after, and the library downloads and FRAME regulators from MISMO Media, CN-132, the accessibility scan of every page, CN-224, and the smaller saves check, CN-416 and CN-417: a company record saves to its piece and notes it in orgs-ix, and a moved forwarded email shows with the inbox and comes back with Bring Back)
 
    If it fails, GitHub emails whoever saved. Fix it before going on.
 4. **Try it** at https://resources.mismo.org/member-360/test/ (GitHub Pages takes about a minute). Check the browser
@@ -163,6 +163,7 @@ GitHub's clock is UTC and doesn't change for daylight saving, so a job runs an h
 | **Member Directory Members** (`directory-members.yml`, `scripts/m360_members.py`) | Publishes every current member (name, level, Lender or Industry, state, city, website; nothing else) to resources.mismo.org/member-directory/members.json. Won't publish fewer than 300 members, or a drop of more than a fifth. | Each save of `data/directory.json`, and daily at about 5:51 AM (10:51 UTC) |
 | **Champion Logo Import** (`champion-logo-import.yml`) | Downloads the website's champion logos into `data/logos/` for Member 360 to place. | When its script changes, or by hand |
 | **Logo Finder** (`logo-finder.yml`) | Looks for missing logos on each company's site and Wikipedia and saves candidates for review in Logo Review. Nothing goes on a company by itself. | When Member 360 asks (`data/logo-fetch.json`) |
+| **Mail-in by Day and Company Pieces** (`mailin-orgs.yml`, `scripts/m360_mailin_days.py`, `scripts/m360_orgs_split.py`, `scripts/m360_orgs.py`, check `test/mailin-orgs.py`) | CN-416 and CN-417 (Smaller Saves, below): moves forwarded 360@ emails that are logged or set aside and over 2 days old out of `data/mailin.json` into `data/mailin-YYYY-MM-DD.json` (listed in `data/mailin-days.json`), and copies into the company pieces `orgs-s<nn>` any record an out-of-date copy of Member 360 still changed in the old `data/orgs.json`. Saves with the built-in key and starts again from the newest copy if a relay save lands at the same moment. "Run workflow" is a dry run unless unticked. | Nightly, about 3:31 AM (08:31 UTC) |
 | **Member 360 Reading Copy** - reading-copy.yml, tools/reading-copy.mjs, tools/reading-copy/extract.js, test/reading-copy.mjs | Writes reading-copy/: plain CSV files and a README about members, renewals, engagement and people, for the president's Claude project in MISMO's Team account. Opens the live index.html from this repo in a headless browser with data/, runs this page's own functions, then checks the files against what Home and Membership Stats show. If anything differs, or the folder would pass 500 KB, it writes nothing and fails, and GitHub emails Jonna. Read only. Run it by hand after publishing a change to functions it calls or to Home or Membership Stats. | Daily at about 6:07 AM, 11:07 UTC, after each Aptify Weekly Pull, and by hand |
 
 The public feeds are written to `GitMISMO.github.io` with the repository secret `DIRECTORY_PUBLISH_TOKEN`. Secrets
@@ -200,7 +201,7 @@ mirrors it (checked against the Connected Systems map Dec 6, 2026, CN-302); **if
 | Membership Desk | Finished set-ups with term dates; company address, phone and website | `membership-desk/data/done` and `setupinfo` (Member 360 reads; matched by Aptify Company ID first) | When the team marks one done |
 | Membership Desk | Contact updates: someone new, new details or roles, or someone who has left (Former Contacts) | `membership-desk/data/contactupdates` (Member 360 reads and applies each one once; remembered on the company in `deskCU`) | As the team sends them; checked when Member 360 opens and every 5 minutes while it stays open and shown |
 | Website membership application (`apply/`) | Applications | `member-360/data/applications` | As people apply |
-| 360 mailbox (360@mismo.org; it was 360@mba.org until Nov 2026) | Emails forwarded or copied in, logged as touchpoints. Never creates prospects: an email is logged only when exactly one company matches. It skips the "Member 360 Aptify Pull" email. | Flow **Member 360 - 360 Mailbox** → `member-360/data/mailin`. Since Dec 3, 2026 the trigger includes attachments: .xlsx and .csv files under about 3 MB are saved to `data/mailin-files/<ticks of received>-<name>` (spaces, brackets, # and % become -) and listed on the entry as `files` (JSON text of `[{name, path}]`); a failed file save never stops the email being queued | As emails arrive; Member 360 reads `mailin` every 2 minutes (3 when idle) while open and shown (CN-117) |
+| 360 mailbox (360@mismo.org; it was 360@mba.org until Nov 2026) | Emails forwarded or copied in, logged as touchpoints. Never creates prospects: an email is logged only when exactly one company matches. It skips the "Member 360 Aptify Pull" email. | Flow **Member 360 - 360 Mailbox** → `member-360/data/mailin` (older handled emails move nightly to `mailin-YYYY-MM-DD`, CN-416). Since Dec 3, 2026 the trigger includes attachments: .xlsx and .csv files under about 3 MB are saved to `data/mailin-files/<ticks of received>-<name>` (spaces, brackets, # and % become -) and listed on the entry as `files` (JSON text of `[{name, path}]`); a failed file save never stops the email being queued | As emails arrive; Member 360 reads `mailin` every 2 minutes (3 when idle) while open and shown (CN-117) |
 | IIF invoice copies (MERS’s invoice emails copied to invfee@, spread over iifcopies1@ to iifcopies5@) | One row per copy: received, mailbox, to, subject, body, invoice number, amount, PDF name, PDF link (Q Drive), message ID. Never the PDF. | Flows **Member 360 - IIF Invoice Copies** (index workbook) and **Member 360 - IIF Invoice Index to GitHub** → `data/iif-invoices/` → GitHub job → `member-360/data/iifinv` (read only). Bounce reports: uploaded on the IIF Cycle page → `iifinvx` | As copies arrive (saved every 30 minutes) |
 | Kelly's Smartsheet tracker (**retired**) | Was: notes, contacts and new companies only, never statuses, levels or dates. The upload is gone (Nov 24, 2026), it is off System Health (Nov 28) and the Daily Health Check (CN-169, Dec 4); what it added stays on the records | `member-360/data/trkpatch` (kept as it is) | No longer |
 | Team HQ (Industry Events) | Contacts the team meets at industry events: each event `{id, name, start, end, city, status, gone?, example?, contacts:[{id, name, company, title, email, phone, by, follow, note}]}` | Member 360 reads Team HQ's copy `team-hq-member-360/file/data/member-360/events.json` (read-only key in Member 360's also, CN-379), falling back to `team-hq/data/events` until it is there (read only, the signed-in person's own sign-in); kept in `engage/events`; new companies become `prospects/ie<key>` (CN-003, Nov 23, 2026) | Each time Member 360 opens, then every 30 minutes |
@@ -551,6 +552,36 @@ right rail, and Back closing the rail before the record. It serves `/assets/back
 
 In a contact's edit form, No Longer with This Company calls `ctFormer(o,p,box)`. The contact comes off the list the same way Remove Contact does it (`contacts.removed` for Aptify contacts, out of `contacts.added` for added ones), and a snapshot goes in `contacts.former[key]` = `{name,title,email,phone,roles,src,at,by,edit|added}`. `contactsOv` carries `former`, so every contacts save keeps it. `fillContacts` lists them under a collapsed Former Contacts section. Bring Back (and Undo right after marking) calls `ctBack(o,key,box)`, which restores the edit or the added row and drops the snapshot. Former contacts are not in `o.people`, so they get no emails, are left out of targeted lists and hold no roles.
 
+
+## Smaller Saves (Dec 8, 2026, CN-416 and CN-417, approved by Jonna)
+
+`member-360-data` was 156 MB and growing about 8 MB a day, because every save keeps a whole copy of the file it changed
+in the history: in one week `data/mailin.json` (about 600 KB) was saved 355 times and `data/orgs.json` (about 600 KB) 210 times.
+
+- **Company records in pieces (CN-417).** The relay door (`SHARD`, `shardOf` in the first script) files `orgs/<key>` in
+  one of 16 pieces, `orgs-s00` … `orgs-s15`, picked by the FNV-1a hash of the key mod 16 (`scripts/m360_orgs.py` `piece()`
+  is the same in Python, and `test/mailin-orgs.py` checks they agree). Each piece has the usual `{docs:{"orgs/<key>":…}}`
+  shape, about 40 KB. `db.collection("orgs")` reads all 16 and the index. After a piece is saved, its new sha is noted in
+  `orgs-ix` (`docs["orgs-ix/s<nn>"] = {sha, at, by}`), which is read every 2 minutes like any file people edit; a copy
+  that sees a piece's noted sha change reads that piece again (`ixChanged`). The pieces themselves are re-read every
+  30 minutes as a backstop. Every job that reads company records uses `org_docs()` from `scripts/m360_orgs.py`
+  (Deals Quoted to Prospects, Boot Camp Codes, `tools/data-inventory-count.py`); Morning Refresh and the Reading Copy
+  run the page itself, so they read the pieces through it. No other system reads `orgs` (Connections Map, Dec 8, 2026).
+  `data/orgs.json` is no longer saved and stays as it was when the pieces were made (`data/orgs-split.json` keeps when,
+  and a fingerprint of each record then); the nightly job copies into the pieces any record a copy of Member 360 opened
+  before the switch still changed in it, unless the piece's copy has changed since (the pieces win). To add another
+  collection, add it to `SHARD` and give its readers the same treatment.
+- **Forwarded emails by day (CN-416).** The 360 Mailbox flow still adds each email to `data/mailin` (the flow is
+  unchanged). Each night the job moves every email that is logged or set aside and was received more than 2 days ago,
+  whole, into `data/mailin-YYYY-MM-DD.json` (the UTC day received), listed in `data/mailin-days.json`
+  (`docs["mailin-days/main"].days["YYYY-MM-DD"] = {n, at}`). Never moved: emails that need a company or are still
+  waiting, a prospect made from an email that nobody has marked Looks Right, and an email whose text hasn't gone to
+  `mailarch` yet (below) unless it is over 7 days old. So mailin holds about two days (about 200 KB, from 618 KB).
+  On the page `M360.live` is mailin as read, `M360.old` all the day files (`m360Days`, about 25 seconds after opening
+  and every 3 hours; a day file is read again only when its `at` changes, and kept in the browser's storage), and
+  `M360.docs` both, the inbox winning; `m360Thread` and `m360Prior` look at both. Bring Back and Looks Right on a moved
+  email copy it back into mailin with the change, and the next night files it again. mailin's `savedAt` (System
+  Health's 360@ Mailbox row) is left alone. The 1-day move of the text to `mailarch` (CN-374) works as before.
 
 ## Forwarded Email Files Kept Small (Nov 21, 2026)
 

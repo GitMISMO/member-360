@@ -12,7 +12,7 @@ with a MISMO sign-in). None is in this repository or the page.
 
 | What | Personal details | Files (in `member-360-data`) |
 | --- | --- | --- |
-| Company contacts (the member list) | name, title, email, phone, roles | `data/orgsdata--<ver>-<n>.json`; staff edits in `data/orgs.json`, `data/trkpatch.json` |
+| Company contacts (the member list) | name, title, email, phone, roles | `data/orgsdata--<ver>-<n>.json`; staff edits in `data/orgs-s00.json` … `orgs-s15.json` (16 pieces since Dec 8, 2026, CN-417; `data/orgs.json` is the old single file, kept as it was), `data/trkpatch.json` |
 | Copies for other systems | name, title, email | `data/peoplelist*.json` (Team HQ), Membership Desk's `people` (written to the desk's own data) |
 | Aptify copies (weekly, from MBA's Aptify) | name, title, email, roles, Sole memberships, AMSP/CMSP certifications, new IIF contacts, quotes | `data/aptify-main.json`, `aptify-roles.json`, `aptify-iifnew.json`, `aptify-quotes.json`, `engage-cfill.json`, and every workbook in `data/aptify-pull/*.xlsx` (All Contacts, about 111,000 rows each) |
 | Events and workgroups | name, company, dates | `data/regs-b*.json` (summit registrations), `meetings-o*.json` (workgroup attendance), `speakers-main.json`, `leaders-main.json` |
@@ -20,7 +20,7 @@ with a MISMO sign-in). None is in this repository or the page.
 | Work with members | names and emails in notes and summaries | `data/touchpoints.json`, `prospects.json`, `deals.json`, `issues.json`, `champions.json` |
 | Champion Boot Camp code requests (CN-390, Dec 8, 2026) | requester's name, work email, Boot Camp date; the company matched | `data/bccode.json` (the log, kept), `data/bccode-in/*.json` (each request until the Boot Camp Codes job logs it, then deleted); the code itself is in `data/bccodeset.json` (not personal) |
 | Applications | applicant's name, email, phone, address | `data/applications.json`, `data/application-pdfs/*.pdf` |
-| Email | senders, recipients, text | `data/mailin.json`, `mailarch-*.json`, `mailfull-*.json` (forwarded emails; one file a day since Dec 6, 2026), `outbox*.json` (emails sent) |
+| Email | senders, recipients, text | `data/mailin.json` (the last two days), `mailin-YYYY-MM-DD.json` and `mailin-days.json` (older forwarded emails by day, since Dec 8, 2026, CN-416), `mailarch-*.json`, `mailfull-*.json` (forwarded emails; one file a day since Dec 6, 2026), `outbox*.json` (emails sent) |
 | Staff | MISMO staff names and emails (who did what) | `data/actlog-*.json`, `settings.json`, `templates.json`, and "by" on every record |
 | Money (not covered by the rule) | payer company and name | `data/mismo-money-paid*.json`, `mismo-money-square.json` (written by MISMO Money) |
 | Membership Desk counts and to-dos | names of new Sole members | `desk/*.json` |

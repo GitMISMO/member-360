@@ -425,6 +425,41 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     await P.close();
   });
 
+  /* 8. Smaller saves (CN-416, CN-417): a company record saves to its piece orgs-s<nn> (FNV-1a hash of the key, 16 pieces)
+     and notes the piece's new version in orgs-ix; the company list is read from every piece; forwarded emails moved to
+     a day file (mailin-days, mailin-YYYY-MM-DD) are shown with the inbox, and Bring Back puts one back into mailin */
+  await check('Smaller saves: company pieces and forwarded emails by day (CN-416, CN-417)', async () => {
+    const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+    const piece = k => 'orgs-s' + String(fnv(k) % 16).padStart(2, '0');
+    const PUTS = [], MAIL = 'mailin/test-day-1';
+    const DAYS = { 'mailin-days': { docs: { 'mailin-days/main': { days: { '2026-12-01': { n: 1, at: '2026-12-03T08:31:00Z' } } } } },
+      'mailin-2026-12-01': { docs: { [MAIL]: { subject: 'Fw: renewal', from: 'kbradshaw@mismo.org', received: '2026-12-01T15:00:00+00:00', st: 'skipped', m: { subject: 'renewal', from: 'pat@alphatest.example', to: [], date: '2026-12-01' } } } } };
+    DAYS.mailin = { docs: { 'mailin/today-1': { st: 'need', received: '2026-12-08T12:00:00+00:00' } } };
+    const OWNP = { [piece('zz-piece')]: { docs: { 'orgs/zz-piece': { note: 'from a piece' } } } };
+    const relay = async (req, u) => {
+      const m = req.method(), name = u.includes(RELAY) ? decodeURIComponent(u.split(RELAY)[1].split('?')[0]) : '';
+      if (m === 'GET' && (DAYS[name] || OWNP[name])) return { contentType: 'application/json', body: JSON.stringify({ data: DAYS[name] || OWNP[name], sha: 's0' }) };
+      if (m !== 'PUT') return null;
+      PUTS.push({ name, body: JSON.parse(req.postData()).content });
+      return { contentType: 'application/json', body: JSON.stringify({ ok: true, sha: 'sha-' + PUTS.length }) };
+    };
+    const s = await open(browser, { live: true, relay }), P = s.page;
+    const got = await P.evaluate(async () => { const db = await window.claude.use('db'); const c = await db.collection('orgs').get(); await db.doc('orgs/tst-alpha').set({ note: 'piece test' }); return c.docs.map(d => d.id); });
+    expect(got.includes('zz-piece'), 'the company list should be read from the pieces: ' + JSON.stringify(got));
+    await P.waitForTimeout(2500);
+    const want = piece('tst-alpha'), sv = PUTS.find(x => x.name === want), ix = PUTS.find(x => x.name === 'orgs-ix');
+    expect(sv && sv.body.docs['orgs/tst-alpha'] && sv.body.docs['orgs/tst-alpha'].note === 'piece test', 'the record should save to ' + want + ': ' + JSON.stringify(PUTS.map(x => x.name)));
+    expect(!PUTS.some(x => x.name === 'orgs'), 'nothing should save to the old orgs file');
+    expect(ix && ix.body.docs['orgs-ix/' + want.slice(5)] && ix.body.docs['orgs-ix/' + want.slice(5)].sha, 'orgs-ix should note the piece\'s new version: ' + JSON.stringify(ix && ix.body));
+    const mail = await P.evaluate(async id => { const X = window.__m360Mail; await X.days(); return { all: !!X.state.docs[id], live: !!X.state.live[id] }; }, MAIL);
+    expect(mail.all && !mail.live, 'an email in a day file should show with the inbox, not be in it: ' + JSON.stringify(mail));
+    await P.evaluate(id => window.__m360Mail.mark(id, 'need'), MAIL); await P.waitForTimeout(2500);
+    const back = PUTS.filter(x => x.name === 'mailin').pop();
+    expect(back && back.body.docs[MAIL] && back.body.docs[MAIL].st === 'need', 'Bring Back should put the email back into mailin: ' + JSON.stringify(back && Object.keys(back.body.docs || {})));
+    expect(!s.errs.length, 'Page errors:\n' + s.errs.join('\n'));
+    await P.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r).length;
   console.log('\n' + (results.length - failed) + ' of ' + results.length + ' checks passed.');
