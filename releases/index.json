@@ -1,5 +1,5 @@
 {
- "live": "20261209-0147",
+ "live": "20261209-1509",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -847,6 +847,13 @@
    "savedAt": "2026-12-09T01:47:49Z",
    "by": "mismo-systems[bot]",
    "how": "published from the test copy: CN-416, CN-417: company records in pieces; forwarded emails by day (approved by Jonna, Dec 8, 2026)"
+  },
+  {
+   "version": "20261209-1509",
+   "sha256": "b62aaff8ae77a6bf765136be86ea37bbf32f066e0338efd5151bda90a7b84ab5",
+   "savedAt": "2026-12-09T15:09:06Z",
+   "by": "MISMOGH",
+   "how": "published from the test copy: Board Member contact role (Amy)"
   }
  ],
  "history": [
@@ -1689,6 +1696,13 @@
    "action": "publish",
    "version": "20261209-0147",
    "replaced": "20261209-0037"
+  },
+  {
+   "at": "2026-12-09T15:09:06Z",
+   "by": "MISMOGH",
+   "action": "publish",
+   "version": "20261209-1509",
+   "replaced": "20261209-0147"
   }
  ]
 }
