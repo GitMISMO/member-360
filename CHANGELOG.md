@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-09
 
+- Forwarded emails (Read and Pick): matches are weighed instead of listing every company that shares a domain. A contact's exact address counts most (the sender's more than a recipient's), then the company's website domain, then how many of its contacts use the domain. When one company has twice the weight of the next it is logged there by itself (three Chase contacts go to Chase Home Lending, not JP Morgan; an ice.com sender writing to Wings Financial goes to ICE). A teammate's forward whose note says "new prospect for <company>" makes that prospect from the contacts at its domain when Member 360 doesn't have it (Integra). Emails still waiting to be picked are read once more with these rules (Jonna and Amy, Dec 9, 2026).
 - Contacts: Board Member is a new contact role (Amy, Dec 9, 2026). Like VIP and Senior Advisor it is MISMO's own: it stays in Member 360 and never goes to Aptify or the Membership Desk.
 
 ## 2026-12-08
