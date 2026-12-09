@@ -4488,13 +4488,22 @@ function p360DropZone(label,onMail){
 }
 /* match an email to a company: a contact's exact address first, then the company's email domain */
 const P360_FREE=/^(gmail|googlemail|yahoo|ymail|outlook|hotmail|live|msn|icloud|me|mac|aol|comcast|att|verizon|proton|protonmail)\./i;
+/* Dec 9, 2026 (Jonna): weigh the matches instead of listing every company that shares a domain. An exact contact address
+   counts most (the sender's more than a recipient's); then the company's own website domain; then how many of its contacts use the
+   domain (the sender's domain counts three times a recipient's). When the best company has at least twice the next one's weight
+   it is the match (Chase Home Lending over JP Morgan for three Chase contacts; ICE over PRIA and Wings Financial for an ice.com
+   sender writing to Wings). Otherwise every company is listed to pick from, best first. */
 function p360MatchMail(m){
   const from=String(m.from||"").toLowerCase(),ad=[from].concat((m.to||[]).map(a=>String(a).toLowerCase())).filter(a=>a&&!/@(mismo|mba)\.org$/.test(a));
-  const exact=new Map(),dom=new Set();
-  ORGS.forEach(o=>(o.people||[]).forEach(p=>{const e=String(p.email||"").toLowerCase();if(!e)return;
-    if(ad.includes(e))exact.set(o.k,(exact.get(o.k)||0)+(e===from?3:2));
-    const d=e.split("@")[1];if(d&&!P360_FREE.test(d)&&ad.some(a=>a.split("@")[1]===d))dom.add(o.k);}));
-  const ks=exact.size?[...exact.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]):[...dom];
+  const fd=ad.includes(from)?from.split("@")[1]:"",doms=new Set(ad.map(a=>a.split("@")[1]).filter(x=>x&&!P360_FREE.test(x)));
+  const exact=new Map(),dom=new Map(),add=(M,k,n)=>M.set(k,(M.get(k)||0)+n);
+  ORGS.forEach(o=>{if((ov(o)||{}).mergedInto)return;
+    (o.people||[]).forEach(p=>{const e=String(p.email||"").toLowerCase();if(!e)return;
+      if(ad.includes(e))add(exact,o.k,e===from?3:2);
+      const d=e.split("@")[1];if(d&&doms.has(d))add(dom,o.k,d===fd?3:1);});
+    let sd="";try{sd=siteDom(siteOf(o));}catch(e){}if(sd&&doms.has(sd))add(dom,o.k,sd===fd?12:4);});
+  const pick=M=>{const r=[...M.entries()].sort((a,b)=>b[1]-a[1]);if(!r.length)return [];return (r.length===1||r[0][1]>=2*r[1][1])?[r[0][0]]:r.map(x=>x[0]);};
+  const ks=exact.size?pick(exact):pick(dom);
   return [...new Set(ks.map(k=>BY[k]).filter(Boolean))];
 }
 function p360MailPick(m,c){
@@ -4909,6 +4918,16 @@ function m360Field(m,re){for(const ln of String(m.body||"").split("\n").slice(0,
 function m360Named(text){const t=" "+m360Core(text)+" ";if(t.trim().length<3)return [];
   return ORGS.filter(o=>{const c=m360Core(o.name);if(c.length<5||(c.indexOf(" ")<0&&M360_GENERIC.test(c)))return false;return t.indexOf(" "+c+" ")>=0;});}
 function m360Decide(m){
+  /* a teammate's forward whose own note asks for a prospect ("Create new prospect for Integra."): that company, made as a new
+     prospect from the contacts at its email domain when Member 360 doesn't have it yet (Amy and Jonna, Dec 9, 2026) */
+  if(M360_STAFF.test(String(m.from||"").toLowerCase())){const body=String(m.body||""),cut=body.search(/\n\s*(From:\s*\S|-{3,}\s*Original Message)/i),note=(cut>0?body.slice(0,cut):body).slice(0,600);
+    const pm=note.match(/\bprospects?\b\s*(?:for|:|-)?\s*([A-Za-z0-9][\w&.,'\u2019 -]{1,60})/i);
+    if(pm){const nx=pm[1].split(/[\n!;]|\.\s|\.$/)[0].trim().replace(/[,.\s]+$/,""),nk=m360Key(nx),stem=nk.replace(/[^a-z0-9]/g,"");
+      if(stem.length>=3){const hit=ORGS.filter(o=>!(ov(o)||{}).mergedInto&&m360Key(o.name)===nk);if(hit.length===1)return {org:hit[0]};
+        const all=[...new Set((m.all||[]).map(x=>String((x&&x.email)||x||"").toLowerCase().trim()).concat((body.match(/[\w.+'-]+@[\w-]+(\.[\w-]+)+/g)||[]).map(s=>s.toLowerCase())))].filter(m360ExtOk);
+        const at=all.find(a=>{const ds=String(a.split("@")[1]||"").split(".")[0].replace(/[^a-z0-9]/g,"");return ds.length>=3&&(ds.indexOf(stem)===0||stem.indexOf(ds)===0);});
+        if(at&&!ORGS.some(o=>(o.people||[]).some(p=>String(p.email||"").toLowerCase().split("@")[1]===at.split("@")[1])))return {make:{email:at,dom:at.split("@")[1],name:nx,person:""}};}}}
+
   const x=m360Ext(m),co=m360Field(m,/^(company|company name|organization|organisation|organization name|employer|firm)$/);
   let stem="",site=[],strong=[],weak=[];
   if(x){const d=x.d;stem=d.split(".")[0].replace(/[^a-z0-9]/g,"");
@@ -5104,7 +5123,7 @@ async function m360Run(){
     const AP=/Member 360 Aptify Pull/i,auto=Object.keys(docs).filter(id=>{const d=docs[id];return d&&(!d.st||d.st==="need")&&AP.test(String((d.m&&d.m.subject)||d.subject||""));});
     auto.forEach(id=>{const d=docs[id];d.st="skipped";d.doneAt=new Date().toISOString();d.why="The weekly Aptify workbook, not a member email";});
     /* every waiting email, not only the opener's: anyone who can save logs the team's forwards, still credited to whoever forwarded it (Jonna, Nov 9, 2026) */
-    const todo=Object.keys(docs).filter(id=>{const d=docs[id];return d&&(!d.st||(d.st==="need"&&(!d.r2||!d.r3))||(d.st==="logged"&&d.mk&&!d.org&&Date.now()-Date.parse(d.seen||0)>600000));}),mine=todo.filter(id=>m360Who(docs[id])===me);
+    const todo=Object.keys(docs).filter(id=>{const d=docs[id];return d&&(!d.st||(d.st==="need"&&(!d.r2||!d.r3||!d.r4))||(d.st==="logged"&&d.mk&&!d.org&&Date.now()-Date.parse(d.seen||0)>600000));}),mine=todo.filter(id=>m360Who(docs[id])===me);
     const done=m360Done(docs);
     if((auto.length||done.length)&&!todo.length&&r.sha){await m360Rel({content:{docs},sha:r.sha});}
     if(todo.length&&r.sha){
@@ -5112,7 +5131,7 @@ async function m360Run(){
       let ATT=new Set();try{ATT=await m360Attend(docs,todo);}catch(e){console.error("attendee lists",e);}
       const logged=[],FULL={},made=[],COMP3=[];
       todo.forEach(id=>{if(ATT.has(id))return;const d=docs[id];let m;try{m=(!d.html&&d.m)?d.m:m360Parse(d);}catch(e){console.error("mail-in parse",e);m={from:"",to:[],date:TODAY,subject:String(d.subject||""),body:""};}
-        try{if(d.html){FULL[id]=m360Text(d.html);m.all=m360Addrs(FULL[id]).slice(0,80);}}catch(e){}d.r2=1;d.r3=1;const c=p360MatchMail(m);d.m=m;d.html="";d.seen=new Date().toISOString();
+        try{if(d.html){FULL[id]=m360Text(d.html);m.all=m360Addrs(FULL[id]).slice(0,80);}}catch(e){}d.r2=1;d.r3=1;/* r4: emails still waiting to be picked are read once more with the Dec 9 matching */d.r4=1;const c=p360MatchMail(m);d.m=m;d.html="";d.seen=new Date().toISOString();
         let cc=c,nw=null,one=c.length===1;delete d.mk;
         /* several companies share the address: the one the subject (or a form's Company field) names wins, e.g. "Renew Path Software" (Jonna, Nov 10, 2026) */
         if(c.length>1){const co=m360Field(m,/^(company|company name|organization|organisation|organization name|employer|firm)$/),nm=m360Named(co||m.subject||"").filter(o=>c.includes(o));if(nm.length===1){cc=nm;one=true;}}
@@ -12143,7 +12162,7 @@ function pipHome(){const root=$("m3h");if(!root||!ORGS.length)return;const old=$
    ("this year"), so a list saved now still works next year and can be opened, changed slightly and saved again. */
 const TL={f:null,id:"",saved:{},timer:0,rows:[],orgs:[],none:[]};
 const TL_CH=["Associate","Executive","Chair"];
-const TL_ROLES=[["Primary","Primary (MPC)"],["Alternate","Alternate (MAC)"],["Billing","Billing (MBC)"],["Marketing","Marketing (MMC)"],["Authorized Signer","Authorized Signer"],["VIP","VIPs"],["Senior Advisor","Senior Advisors"],["Voting Rep","Voting Rep (MVR)"],["Voting Alternate","Voting Alternate (MVA)"],["IIF Primary","IIF Primary"],["IIF Billing","IIF Billing"],["IIF Secondary","IIF Secondary"],["IIF Rep","IIF Rep (InvFee Rep)"],["__exec","Executives (CEO, President, COO, CLO)"],["__all","Everyone on File"]];
+const TL_ROLES=[["Primary","Primary (MPC)"],["Alternate","Alternate (MAC)"],["Billing","Billing (MBC)"],["Marketing","Marketing (MMC)"],["Authorized Signer","Authorized Signer"],["VIP","VIPs"],["Board Member","Board Members"],["Senior Advisor","Senior Advisors"],["Voting Rep","Voting Rep (MVR)"],["Voting Alternate","Voting Alternate (MVA)"],["IIF Primary","IIF Primary"],["IIF Billing","IIF Billing"],["IIF Secondary","IIF Secondary"],["IIF Rep","IIF Rep (InvFee Rep)"],["__exec","Executives (CEO, President, COO, CLO)"],["__all","Everyone on File"]];
 const TL_EXEC=["CEO","President","COO","Chief Lending Officer"];
 const TL_PRESETS=[
   ["Current Members",{who:["member"]}],["Current Champions",{who:["member"],level:TL_CH}],["Lender Members",{who:["member"],kind:["Lender"]}],

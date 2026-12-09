@@ -1,5 +1,5 @@
 {
- "live": "20261209-1509",
+ "live": "20261209-1540",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -854,6 +854,13 @@
    "savedAt": "2026-12-09T15:09:06Z",
    "by": "MISMOGH",
    "how": "published from the test copy: Board Member contact role (Amy)"
+  },
+  {
+   "version": "20261209-1540",
+   "sha256": "2da38cd28de705da439b4fbb9a62c304962d7d184398ac9e37dd8a1eb04ea15d",
+   "savedAt": "2026-12-09T15:40:40Z",
+   "by": "MISMOGH",
+   "how": "published from the test copy: Forwarded email matching; Board Members in Targeted Lists"
   }
  ],
  "history": [
@@ -1703,6 +1710,13 @@
    "action": "publish",
    "version": "20261209-1509",
    "replaced": "20261209-0147"
+  },
+  {
+   "at": "2026-12-09T15:40:40Z",
+   "by": "MISMOGH",
+   "action": "publish",
+   "version": "20261209-1540",
+   "replaced": "20261209-1509"
   }
  ]
 }
