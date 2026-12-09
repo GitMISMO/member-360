@@ -31,7 +31,7 @@ jobs:
         run: python3 tools/test_copy.py check
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30   # the eight browser checks take about 17 minutes on GitHub (Dec 8, 2026)
     defaults:
       run:
         working-directory: checks
