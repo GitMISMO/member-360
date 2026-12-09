@@ -244,13 +244,15 @@ People at a Champion member (Chair, Executive, Associate) ask for the compliment
 www.mismo.org/events/boot-camp (Website, CN-389 and CN-391). No link, no token and no save relay route: the code goes in
 the email itself (Perry, CN-390).
 
-- **The flow, Member 360 - Boot Camp Code Requests** (Jonna builds it, on her account, the forms' pattern): trigger
-  *When an HTTP request is received* (POST, anyone; body `{firstName, lastName, email, session, company?}`; ignore any
-  request whose hidden `company` honeypot field is filled). Then GitHub *Create or update a file* (the same GitHub
-  connection as the 360 Mailbox flow, member-360-data only) at `data/bccode-in/<utcNow ticks>-<guid>.json` with
-  `{firstName, lastName, email, session, at: utcNow(), src: "boot-camp-popup"}`, a new file each time so two requests
-  never collide. Respond 202 `{ok:true}` whatever happened, with `Access-Control-Allow-Origin: https://www.mismo.org`,
-  so the pop-up always shows Check Your Email and never reveals who is a Champion. Give Website the flow's address.
+- **The flow, Member 360 - Boot Camp Code Requests** (built Dec 8, 2026, in MISMO Flows, on Jonna's account): trigger
+  *When an HTTP request is received* (anyone; body `{firstName, lastName, email, session, company?}`). A Condition skips
+  any request whose hidden `company` honeypot field is filled; otherwise GitHub *Create a repository dispatch event*
+  (the flows' GitHub connection) sends `bccode-request` to member-360-data with `client_payload.payload` = the body, so
+  no GitHub key is kept in the flow. Then it responds 202 `{ok:true}` whatever happened, with
+  `Access-Control-Allow-Origin: https://www.mismo.org`, so the pop-up always shows Check Your Email and never reveals
+  who is a Champion. The Website copies the flow's address from its trigger (CN-394). In member-360-data,
+  `bootcamp-codes.yml` files the request as `data/bccode-in/<run id>.json` (`scripts/m360_bccode_in.py`, which checks
+  the honeypot and the email again) and handles it in the same run.
 - **The job** (`scripts/m360_bccode.py`, run by `bootcamp-codes.yml` on each saved request): matches the email's domain
   to a Primary or Alternate contact's domain of a Chair, Executive or Associate in `data/champions.json` (the page adds
   each company's `k` and `cid` there; older entries are matched by name). Free domains (the `FREE` list) never match;
