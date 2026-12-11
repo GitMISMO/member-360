@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-10
+
+- Renewals (CN-455): the Lost, Renewed and Payment in Process choices in the stage filter now list every organization at that stage, free members included, so they match Where the Renewal Season Stands (By Stage). The Lost, Renewed and Payment in Process tiles and Home's Lost count say how many free members are on top (for example 6 + 2 free). Up for Renewal and the renewal percentage still count paid memberships only. Other stage choices checked: they already matched By Stage.
+
 ## 2026-12-09
 
 - Forwarded emails (Read and Pick): matches are weighed instead of listing every company that shares a domain. A contact's exact address counts most (the sender's more than a recipient's), then the company's website domain, then how many of its contacts use the domain. When one company has twice the weight of the next it is logged there by itself (three Chase contacts go to Chase Home Lending, not JP Morgan; an ice.com sender writing to Wings Financial goes to ICE). A teammate's forward whose note says "new prospect for <company>" makes that prospect from the contacts at its domain when Member 360 doesn't have it (Integra). Emails still waiting to be picked are read once more with these rules (Jonna and Amy, Dec 9, 2026).
