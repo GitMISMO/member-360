@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-11
+
+- Renewals: a member free only this year is a paid renewal and counts in Up for Renewal (LucidTrust, Kastle). Free Members now lists only members comped for next year as well, set up again with no invoice (Amy and Jonna, Dec 11, 2026).
+
 ## 2026-12-10
 
 - Renewals (CN-455): the Lost, Renewed and Payment in Process choices in the stage filter now list every organization at that stage, free members included, so they match Where the Renewal Season Stands (By Stage). The Lost, Renewed and Payment in Process tiles and Home's Lost count say how many free members are on top (for example 6 + 2 free). Up for Renewal and the renewal percentage still count paid memberships only. Other stage choices checked: they already matched By Stage.
