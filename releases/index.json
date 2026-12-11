@@ -1,5 +1,5 @@
 {
- "live": "20261209-1540",
+ "live": "20261211-1449",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -861,6 +861,13 @@
    "savedAt": "2026-12-09T15:40:40Z",
    "by": "MISMOGH",
    "how": "published from the test copy: Forwarded email matching; Board Members in Targeted Lists"
+  },
+  {
+   "version": "20261211-1449",
+   "sha256": "42c8a3378b2336d365035a0ba7cca0915f64f3656be46fa4c9e7021593107b32",
+   "savedAt": "2026-12-11T14:49:40Z",
+   "by": "MISMOGH",
+   "how": "published from the test copy: CN-455: Lost free members show under Lost; counts say + 2 free"
   }
  ],
  "history": [
@@ -1717,6 +1724,13 @@
    "action": "publish",
    "version": "20261209-1540",
    "replaced": "20261209-1509"
+  },
+  {
+   "at": "2026-12-11T14:49:40Z",
+   "by": "MISMOGH",
+   "action": "publish",
+   "version": "20261211-1449",
+   "replaced": "20261209-1540"
   }
  ]
 }

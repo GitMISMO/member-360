@@ -6651,11 +6651,11 @@ function renderTiles(){
   const ren_=dc.Renewed||0,pip_=dc["Payment in Process"]||0,lost_=dc.Lost||0;
   const todo=D.filter(o=>!["Renewed","Lost","Payment in Process"].includes(stageOf(o)));
   const th={auto:0,person:0,hold:0};todo.forEach(o=>{const x=handling(o);if(x in th)th[x]++;});
-  const freeSet=free.filter(o=>stageOf(o)==="Renewed").length;
+  const freeSet=free.filter(o=>stageOf(o)==="Renewed").length;const fx=st=>free.filter(o=>stageOf(o)===st).length,fxs=(k,t)=>k?t+" + "+n(k)+" free":t;
   const T=[["Up for Renewal",due_,"Paid memberships ending Dec 31, "+(RY-1),"var(--sky)",{stage:"due"}],
-    ["Renewed",ren_,Math.round(100*ren_/Math.max(1,due_))+"% of those up for renewal","var(--good)",{stage:"Renewed"}],
-    ["Payment in Process",pip_,"Paying now, so no outreach","var(--good)",{stage:"Payment in Process"}],
-    ["Lost",lost_,"Not renewing","var(--bad)",{stage:"Lost"}],
+    ["Renewed",ren_,fxs(fx("Renewed"),Math.round(100*ren_/Math.max(1,due_))+"% of those up for renewal"),"var(--good)",{stage:"Renewed"}],
+    ["Payment in Process",pip_,fxs(fx("Payment in Process"),"Paying now, so no outreach"),"var(--good)",{stage:"Payment in Process"}],
+    ["Lost",lost_,fxs(fx("Lost"),"Not renewing"),"var(--bad)",{stage:"Lost"}],
     ["Still to Renew",todo.length,"Not paid, paying or lost yet","var(--c1)",{stage:"open"}],
     
     
@@ -6714,7 +6714,7 @@ function renewalItems(){
   const q=norm($("ren-q").value),st=$("ren-stage").value,au=$("ren-auto").value,ow=$("ren-owner").value,lv=$("ren-level").value;
   return (au==="iif"?lenderGroup():renewalGroup()).filter(o=>{const s=stageOf(o);
     if(st==="open"&&(s==="Renewed"||s==="Lost"||s==="Payment in Process"||!inDue(o)))return false;
-    if(st==="covered"){if(!covered(o))return false;}else if(st==="free"){if(covered(o)||!freeRen(o))return false;}else if(st==="due"){if(!inDue(o))return false;}else if(st==="Renewed"||st==="Payment in Process"||st==="Lost"){if(s!==st||!inDue(o))return false;}else if(st&&st!=="open"&&s!==st)return false;
+    if(st==="covered"){if(!covered(o))return false;}else if(st==="free"){if(covered(o)||!freeRen(o))return false;}else if(st==="due"){if(!inDue(o))return false;}else if(st==="Renewed"||st==="Payment in Process"||st==="Lost"){if(s!==st)return false;}/* CN-455: lists every organization at this stage, free members included, so the filter matches By Stage */else if(st&&st!=="open"&&s!==st)return false;
     if(au&&handling(o)!==au)return false;if(!ownerMatch(o,ow))return false;if(lv&&o.level!==lv)return false;return matchQ(o,q);})
   .sort((a,b)=>{const na=nextStep(a),nb=nextStep(b);return ((na?na.d:"9")+a.name).localeCompare((nb?nb.d:"9")+b.name);});
 }
@@ -9402,7 +9402,7 @@ function m3hData(){
   let acts=[];try{const seen=new Set();acts=actRows().filter(actKeep).sort((a,b)=>String(b.at).localeCompare(String(a.at))).filter(r=>{const k=(r.byName||r.by)+"|"+r.label+"|"+r.orgName;if(seen.has(k))return false;seen.add(k);return true;}).slice(0,6);}catch(e){}
   const iss=Number(((document.getElementById("pip-issues")||{}).textContent||"0").replace(/[^0-9]/g,""))||0;
   let sum=null;try{sum=nextEvent("Summit");}catch(e){}
-  return {ics,Y,A,K,champ,Dd,ren,pip,lost,todo,nmMo,nmYr,inv,paid,iifMem,L,newIif,pros,ps,npw,ws,tpw,days,coW,fus,acts,iss,sum};}
+  return {ics,Y,A,K,champ,Dd,ren,pip,lost,lostFree:renewalGroup().filter(o=>!covered(o)&&freeRen(o)&&stageOf(o)==="Lost").length,todo,nmMo,nmYr,inv,paid,iifMem,L,newIif,pros,ps,npw,ws,tpw,days,coW,fus,acts,iss,sum};}
 function iifKdBalance(){const kd=$("iif-dates");if(!kd)return;const k=kd.children.length;if(!k)return;const w=kd.clientWidth||1100,per=Math.max(1,Math.floor((w+8)/146)),rows=Math.ceil(k/per),cols=Math.ceil(k/rows);kd.classList.add("bal");kd.style.setProperty("--kdc",String(cols));}
 window.addEventListener("resize",()=>{try{iifKdBalance();}catch(e){}});
 function renderHome(quiet){const root=$("m3h");if(!root||!ORGS.length)return;const S=m3hData();root.textContent="";const NB=String.fromCharCode(160);
@@ -9432,7 +9432,7 @@ function renderHome(quiet){const root=$("m3h");if(!root||!ORGS.length)return;con
     let off=0,arcs="";segs.forEach(([v,c],i)=>{const len=Cc*v/tot;if(i<3&&v)arcs+='<circle class="arc" cx="70" cy="70" r="'+R+'" fill="none" stroke="'+c+'" stroke-width="14" stroke-dasharray="0 '+Cc+'" data-len="'+len+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)"/>';off+=len;});
     const ring=h("div",{class:"m3h-ring"});ring.innerHTML='<svg viewBox="0 0 140 140" width="150" height="150" aria-hidden="true"><circle cx="70" cy="70" r="'+R+'" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="14"/>'+arcs+'</svg>';
     const mid=h("div",{class:"m3h-ringmid"},h("b",null,"0%"),h("span",null,"in"));ring.appendChild(mid);m3hCount(mid.firstChild,pct,x=>Math.round(x)+"%",quiet);
-    const leg=h("div",{class:"m3h-legend"});segs.forEach(([v,c,l])=>leg.appendChild(h("div",{class:"m3h-li"},h("i",{style:"background:"+c}),h("span",null,l),h("b",null,n(v)))));
+    const leg=h("div",{class:"m3h-legend"});segs.forEach(([v,c,l])=>leg.appendChild(h("div",{class:"m3h-li"},h("i",{style:"background:"+c}),h("span",null,l),h("b",null,n(v)+(l==="Lost"&&S.lostFree?" + "+n(S.lostFree)+" free":"")))));
     /* filling the season tile (Jonna, Nov 22, 2026): renewals by week for momentum, dues paid so far, and the largest memberships still to renew */
     const pds=S.Dd.filter(o=>stageOf(o)==="Renewed").map(paid).filter(p=>p&&p.d),coll=pds.reduce((a,p)=>a+(+p.n||0),0);
     const wk=[];for(let i=7;i>=0;i--){const a=addDays(S.ws,-7*i),b=addDays(a,6);wk.push({a,v:pds.filter(p=>{const d=String(p.d).slice(0,10);return d>=a&&d<=b;}).length});}
