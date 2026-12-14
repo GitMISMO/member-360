@@ -7,6 +7,12 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-14
+
+- A record with no Aptify Company ID gets one on its own when a payment, an Aptify order or the Membership Desk set-up points to it, or exactly one Aptify company has the same name, and no other record has it. Anything not clear-cut goes on the Issues Log under Company IDs Member 360 Couldn't Fill In (Western Alliance Bank and Richey May, Amy and Jonna, Dec 14, 2026).
+- A company in the sales pipeline whose new membership is in Aptify and paid (or comped) moves to Closed Won on its own, with the payment date (or join date) as the Won Date. A Won Date someone set is kept. Both show in Activity as Member 360 (automatic); no emails go out.
+- The sales bar on a prospect ends in Closed Won instead of Paid, matching the Sales Stage list. The unused 8 - Paid stage is gone.
+
 ## 2026-12-11
 
 - Renewals: a member free only this year is a paid renewal and counts in Up for Renewal (LucidTrust, Kastle). Free Members now lists only members comped for next year as well, set up again with no invoice (Amy and Jonna, Dec 11, 2026).
