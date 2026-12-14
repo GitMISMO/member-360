@@ -672,6 +672,7 @@ Later on Nov 22, 2026:
 - Desk copy: the last step of `application-pdfs.yml` copies `data/applications.json` (tests removed with jq) and their PDFs to `membership-desk-data` with the secret DESK_DATA_KEY (Jonna's fine-grained key, Contents read and write on that repo only, expires Nov 23, 2027). With no secret it skips with a warning.
 - Old Smartsheet form entries: docs with `oldForm: true` (ids `OLD-...`) are counted on Home's New Applications tile (M360_OLDAPPS) and nowhere else. m360Apps leaves them out of M360_APPS, the PDF script skips them, and the Desk skips them.
 - Late joiners: a full-price new membership that starts in October or later ends on Dec 31 of the next year, lender or not. dealDefaults applies it unless the terms are Dues Deal. deskSetupFor applies it when the item has no end date yet, unless it is a Square special or its price is below the level's list price (listPrice). The Desk's own application set-ups do the same (website applications are always list price).
+- Forecast to the desk (Dec 14, 2026, VeriQual): a wrapper on `deskTodos` (after the set-up dates are worked out) gives an application's set-up the matched prospect's `pipe.forecast` as its `price` when there is one, keeps the list price in `listPrice`, and adds "Quoted $X by <owner> (list price $Y)" to `special` (`deskForecastFor`). Dates are left as the application set them. Page Checks covers it.
 
 ## Company IDs and Sales Stages Filled In on Their Own (Dec 14, 2026)
 
