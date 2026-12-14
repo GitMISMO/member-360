@@ -10225,7 +10225,7 @@ function wonPlan(){const out=[];if(!autoFixReady())return out;let rows=[];try{ro
 async function autoFixRun(){if(AUTOFIX_RUN||document.visibilityState==="hidden"||!autoFixReady())return;
   if(Date.now()-AUTOFIX_AT<300000)return;AUTOFIX_RUN=true;AUTOFIX_AT=Date.now();
   try{const c1=cidPlan(),w1=wonPlan();
-    if(!db||!canWrite){AUTOFIX_UNCLEAR=c1.unclear;ISGEN++;return;} /* someone who can't save still sees the Issues Log list */
+    if(!db||!canWrite||window.M360_TEST){AUTOFIX_UNCLEAR=c1.unclear;ISGEN++;return;} /* someone who can't save, and the test copy (which saves nothing), still see the Issues Log list */
     await new Promise(r=>setTimeout(r,20000));if(!autoFixReady())return;
     const c2=cidPlan(),w2=wonPlan(),ck=new Set(c1.fill.map(x=>x.o.k+"|"+x.id)),wk=new Set(w1.map(x=>x.o.k+"|"+x.won));let filled=0;
     c2.fill.forEach(x=>{const o=x.o;if(!ck.has(o.k+"|"+x.id)||cidReal(o.cid))return;if(o.cidWas===undefined)o.cidWas=o.cid||"";o.cid=x.id;filled++;
