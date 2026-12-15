@@ -9,7 +9,6 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-15
 
-- Membership Desk: when a new member's quoted price is below the list price, the set-up's membership runs to the end of the current year (VeriQual's $3,000 membership ends Dec 31, 2026, Jonna, Dec 15, 2026).
 - New Members and the Membership Desk: a new member is paid when a membership or Square payment for a period inside its Aptify membership comes in, even months after the term starts (American Federal Mortgage's $500 TMC special, Amy, Dec 15, 2026).
 
 ## 2026-12-14
