@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-15
+
+- New Members and the Membership Desk: a new member is paid when a membership or Square payment for a period inside its Aptify membership comes in, even months after the term starts (American Federal Mortgage's $500 TMC special, Amy, Dec 15, 2026).
+
 ## 2026-12-14
 
 - Membership Desk: when an application comes in from a prospect with a Forecast Amount, the desk set-up uses that amount as the price instead of the list price, and says who quoted it (VeriQual, Jonna, Dec 14, 2026).
