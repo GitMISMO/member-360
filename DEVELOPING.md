@@ -82,7 +82,7 @@ arrives only after sign-in.
   per period (`actlog-YYYY-MM`, `mailarch-YYYY-MM-wN`, `mailfull-YYYY-MM-DD`); if a file nears the line, split it
   into parts or a shorter period, and keep its readers looking in the old files.
 - `data/aptify-pull/<date>.xlsx`: every Aptify workbook, one each weekday since Dec 1, 2026 (archive).
-- `data/logos/`: company logos.
+- `data/logos/`: company logos. A company can have several (CN-626): the record's overlay keeps `logos` (every one saved: path, name, type, at, by, src) and `logo` (the Main one, newest by default, changed with Make Main). Everything outside the card (MISMO Media, MISMO Matters, Website Champions, the Desk, Logo Review) reads only `logo`, in its old shape; never change that.
 - `scripts/`: the Python behind the scheduled jobs. `.github/workflows/`: the jobs themselves (below).
 - Files other systems write here, which Member 360 only reads: `mismo-money-paid.json` and
   `mismo-money-square.json` (MISMO Money).
