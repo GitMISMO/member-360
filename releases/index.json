@@ -1,5 +1,5 @@
 {
- "live": "20261215-1547",
+ "live": "20261217-2010",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -896,6 +896,13 @@
    "savedAt": "2026-12-15T15:47:08Z",
    "by": "MISMOGH",
    "how": "published from the test copy: Later payment inside the Aptify term counts as paid (American Federal)"
+  },
+  {
+   "version": "20261217-2010",
+   "sha256": "70ae59499edab437f61ed4a263c828d6ffe9eaea93a0b16682e8a4e9d53bfc71",
+   "savedAt": "2026-12-17T20:10:53Z",
+   "by": "mismo-systems[bot]",
+   "how": "published from the test copy"
   }
  ],
  "history": [
@@ -1787,6 +1794,13 @@
    "action": "publish",
    "version": "20261215-1547",
    "replaced": "20261214-1810"
+  },
+  {
+   "at": "2026-12-17T20:10:53Z",
+   "by": "mismo-systems[bot]",
+   "action": "publish",
+   "version": "20261217-2010",
+   "replaced": "20261215-1547"
   }
  ]
 }
