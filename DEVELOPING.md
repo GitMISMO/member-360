@@ -241,7 +241,7 @@ mirrors it (checked against the Connected Systems map Dec 6, 2026, CN-302); **if
 
 ### Champion Boot Camp Codes (Dec 8, 2026, CN-388 and CN-390; waiting for Jonna's OK)
 
-People at a Champion member (Chair, Executive, Associate) ask for the complimentary Boot Camp code from the pop-up on
+People at a member company (every level, CN-612) ask for the complimentary Boot Camp code from the pop-up on
 www.mismo.org/events/boot-camp (Website, CN-389 and CN-391). No link, no token and no save relay route: the code goes in
 the email itself (Perry, CN-390).
 
@@ -255,13 +255,13 @@ the email itself (Perry, CN-390).
   `bootcamp-codes.yml` files the request as `data/bccode-in/<run id>.json` (`scripts/m360_bccode_in.py`, which checks
   the honeypot and the email again) and handles it in the same run.
 - **The job** (`scripts/m360_bccode.py`, run by `bootcamp-codes.yml` on each saved request): matches the email's domain
-  to a Primary or Alternate contact's domain of a Chair, Executive or Associate in `data/champions.json` (the page adds
-  each company's `k` and `cid` there; older entries are matched by name). Free domains (the `FREE` list) never match;
+  to a Primary or Alternate contact's domain of any current member company (life Active, level in `BEN_BOOT`: Chair 10, Executive 5, Associate 3, Corporate, Corporate (TMC) and Corporate (Broker) 1 each; read from `orgsdata`, with `data/champions.json` as a fallback, CN-612, Dec 17, 2026). Free domains (the `FREE` list) never match;
   more than one company, a record it can't find, or more than 3 new seats for one company in a day: `flag`, nothing
   sent. Seats used for the Boot Camp's year = $0 comp-code registrations in `bootcamp/main` + `orgs/<k>.bootcamp[year]`
   + codes given here not yet matched to a registration (matched by first and last name, as the lists have no emails).
   `BEN_BOOT` in the script must stay in step with the page's. The same email asking again (`repeat`) gets the code
   again, no second seat.
+- **The emails** (CN-612 wording, Perry): to the person, *Your Complimentary Boot Camp Registration* (code, seats left) or *Your MISMO Boot Camp Request* (none left, $599 member rate); to each Primary and Alternate contact, one email each, *A Complimentary Boot Camp Registration Was Used*. Register links per Boot Camp are in `SESSIONS` in the script.
 - **The log**, `bccode/main` `{reqs:{q<id>:{firstName, lastName, email, session, year, at, result (seat, full, repeat,
   flag, nomatch, incomplete), why, company, k, level, allowance, n, contacts, reg, mail (hold, queued, none)}}}`. The
   page counts `seat` entries without `reg` in `bootUsed`, lists them on the record's Benefits, and lists every request
