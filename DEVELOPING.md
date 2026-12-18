@@ -239,7 +239,7 @@ mirrors it (checked against the Connected Systems map Dec 6, 2026, CN-302); **if
 ---
 
 
-### Champion Boot Camp Codes (Dec 8, 2026, CN-388 and CN-390; waiting for Jonna's OK)
+### Complimentary Boot Camp Codes (was Champion Boot Camp Codes; wording CN-629, Dec 18, 2026; Dec 8, 2026, CN-388 and CN-390; waiting for Jonna's OK)
 
 People at a member company (every level, CN-612) ask for the complimentary Boot Camp code from the pop-up on
 www.mismo.org/events/boot-camp (Website, CN-389 and CN-391). No link, no token and no save relay route: the code goes in
@@ -265,7 +265,7 @@ the email itself (Perry, CN-390).
 - **The log**, `bccode/main` `{reqs:{q<id>:{firstName, lastName, email, session, year, at, result (seat, full, repeat,
   flag, nomatch, incomplete), why, company, k, level, allowance, n, contacts, reg, mail (hold, queued, none)}}}`. The
   page counts `seat` entries without `reg` in `bootUsed`, lists them on the record's Benefits, and lists every request
-  in Settings › Champion Boot Camp Codes.
+  in Settings › Complimentary Boot Camp Codes.
 - **The code** is in `bccodeset/main` `{code, sendAs, savedBy, savedAt}`, typed in Settings by Admin or Staff (Perry).
   Never in a feed, a public file or this repository. The person's email is the only email that carries it.
 - **Held until Send As:** until the code is there and `sendAs` is ticked, nothing goes in the outbox; the first run

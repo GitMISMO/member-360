@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-18
+
+- Settings: Champion Boot Camp Codes is now Complimentary Boot Camp Codes, and its words, the request status (No Member Match) and Help say every member company can ask (Corporate 1 a year; Champions 3, 5 or 10), not only Champions (CN-629). Wording only.
+
 ## 2026-12-17
 
 - Logos: a company can have more than one logo. The Logo, Website and Payments card shows every saved logo with its own Download and a Make Main button, and several files can be added at once; the Main logo (newest by default) is the only one other systems read, in the same shape as before (CN-626)
