@@ -451,6 +451,14 @@ function expect(c, msg) { if (!c) throw new Error(msg); }
     expect(sv && sv.body.docs['orgs/tst-alpha'] && sv.body.docs['orgs/tst-alpha'].note === 'piece test', 'the record should save to ' + want + ': ' + JSON.stringify(PUTS.map(x => x.name)));
     expect(!PUTS.some(x => x.name === 'orgs'), 'nothing should save to the old orgs file');
     expect(ix && ix.body.docs['orgs-ix/' + want.slice(5)] && ix.body.docs['orgs-ix/' + want.slice(5)].sha, 'orgs-ix should note the piece\'s new version: ' + JSON.stringify(ix && ix.body));
+    /* CN-658: touchpoints are in 8 pieces too */
+    const tpiece = k => 'touchpoints-s' + String(fnv(k) % 8).padStart(2, '0');
+    await P.evaluate(async () => { const db = await window.claude.use('db'); await db.doc('touchpoints/tst-tp-1').set({ org: 'tst-alpha', date: '2026-12-19', type: 'Note', summary: 'piece test' }); });
+    await P.waitForTimeout(2500);
+    const tw = tpiece('tst-tp-1'), tsv = PUTS.find(x => x.name === tw), tix = PUTS.find(x => x.name === 'touchpoints-ix');
+    expect(tsv && tsv.body.docs['touchpoints/tst-tp-1'], 'a touchpoint should save to ' + tw + ': ' + JSON.stringify(PUTS.map(x => x.name)));
+    expect(!PUTS.some(x => x.name === 'touchpoints'), 'nothing should save to the old touchpoints file');
+    expect(tix && tix.body.docs['touchpoints-ix/' + tw.slice(12)] && tix.body.docs['touchpoints-ix/' + tw.slice(12)].sha, 'touchpoints-ix should note the piece\'s new version: ' + JSON.stringify(tix && tix.body));
     const mail = await P.evaluate(async id => { const X = window.__m360Mail; await X.days(); return { all: !!X.state.docs[id], live: !!X.state.live[id] }; }, MAIL);
     expect(mail.all && !mail.live, 'an email in a day file should show with the inbox, not be in it: ' + JSON.stringify(mail));
     await P.evaluate(id => window.__m360Mail.mark(id, 'need'), MAIL); await P.waitForTimeout(2500);

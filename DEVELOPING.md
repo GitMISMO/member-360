@@ -583,6 +583,20 @@ in the history: in one week `data/mailin.json` (about 600 KB) was saved 355 time
   email copy it back into mailin with the change, and the next night files it again. mailin's `savedAt` (System
   Health's 360@ Mailbox row) is left alone. The 1-day move of the text to `mailarch` (CN-374) works as before.
 
+### Touchpoints in pieces (Dec 19, 2026, CN-658, approved by Jonna)
+
+`data/touchpoints.json` reached 706 KB (722,803 bytes), over the 700 KB early-warning line and growing about 9 KB a day, so the
+Daily Health Check's Storage row went red. The touchpoints now use the same door as the company records: `SHARD = {orgs:16,
+touchpoints:8}`, so `touchpoints/<id>` is filed in `touchpoints-s00` … `touchpoints-s07` (FNV-1a of the id mod 8, about 90 KB each),
+with the index `touchpoints-ix` (`docs["touchpoints-ix/s<nn>"] = {sha, at, by}`), read like `orgs-ix`. Both lists, `CORE` (prefetch)
+and `HL_FILES` (System Health's Storage measure), name the pieces and the index. `data/touchpoints.json` stays as it was
+(`data/touchpoints-split.json` keeps when and a fingerprint of each record); the nightly Mail-in by Day and Company Pieces job runs
+`scripts/m360_orgs_split.py --coll touchpoints` to copy into the pieces anything an out-of-date copy still changed in the old file
+(the pieces win). `scripts/m360_orgs.py` has `piece(key, coll)` and `coll_docs(data_dir, coll)`; `tools/data-inventory-count.py` reads
+the pieces, the reading copy runs the page itself, and the health check treats `orgs.json` and `touchpoints.json` as no longer saved
+once their `-s00` piece exists. Nothing people see or do changes. A check in `checks/browser.js` (smaller saves) saves a touchpoint to
+its piece and notes it in `touchpoints-ix`. To shard another collection, add it to `SHARD`, `PIECES`, `CORE` and `HL_FILES`.
+
 ## Forwarded Email Files Kept Small (Nov 21, 2026)
 
 The relay saves and reads back a file of about 1 MB at most. The whole text of a logged 360@ email goes in `mailfull-YYYY-MM-DD` (one file a day since Dec 6, 2026, CN-269: the first week of December reached 73% of the limit in four days; older emails stay in their weekly `mailfull-YYYY-MM-wN` or monthly `mailfull-YYYY-MM` file and `m360ShowFull` looks in all three). `data/mailin` (written by the 360 Mailbox flow) keeps every forwarded email; once a logged or skipped email is one day old (by `received`; two days until Dec 7, 2026, CN-374, when December's busy first week took mailin to 751 KB, past the 70% line; a week until Dec 5, 2026, when a burst of renewal replies took mailin to 77% of the limit), `m360Archive` copies its `m.body` to `mailarch-YYYY-MM-wN` and then clears it from mailin, marking the email `arch` with that file name. It runs at most once a day per person, 30 seconds after `m360Run`, up to 150 emails a run, and re-reads mailin before saving so nothing the flow just added is lost. `m360ShowMail` and `m360ShowFull` load the text back with `m360ArchBody`. Emails that still need a company are never archived. The mailin stubs still grow by about 4 KB a day, so check the file size every few months.
