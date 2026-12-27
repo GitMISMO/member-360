@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-27
+
+- Help brought up to date (Map Check, CN-726): MyMISMO touchpoints are on (no longer waiting on the save relay), the Membership Desk gets case numbers from the weekday Aptify email on its own, and Aptify wording no longer says weekly. Wording only.
+
 ## 2026-12-18
 
 - Settings: Champion Boot Camp Codes is now Complimentary Boot Camp Codes, and its words, the request status (No Member Match) and Help say every member company can ask (Corporate 1 a year; Champions 3, 5 or 10), not only Champions (CN-629). Wording only.
