@@ -380,7 +380,7 @@ even when nobody has it open. Gray dots are feeds that only change when somethin
 about its own health; the Failure Watcher in GitMISMO/mismo-connections decides what reaches her (README "Failure
 Watcher"). Each run, `scripts/m360_health.py` writes `member-360-data/data/health-report.json`
 (`{system, checkedAt, problems:[{key, name, level red or amber, note, details, since}]}`): only what isn't fine, its own
-bad rows as red and warn rows as amber, plus the red and yellow rows the page saved to `health/main` in the last 3 days
+bad rows as red and warn rows as amber, plus the red and yellow rows the page saved to `health/main` in the last 3 weekdays
 (keys prefixed `page-`; the page's Daily Check on GitHub and Email Flow rows are left out because the job checks those
 itself). Notes stay the same from day to day (day counts go in `details`) so the watcher doesn't look again for nothing,
 and `since` is carried over from the previous report. The page (`hlRecord`) only saves `health/main`; the old
