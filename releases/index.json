@@ -1,5 +1,5 @@
 {
- "live": "20261227-1047",
+ "live": "20261228-1440",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -924,6 +924,13 @@
    "savedAt": "2026-12-27T10:47:21Z",
    "by": "mismo-systems[bot]",
    "how": "published from the test copy: CN-726: Help brought up to date (Map Check)"
+  },
+  {
+   "version": "20261228-1440",
+   "sha256": "82cb196ea84b85b11219182cfdcc354285a530553c534ec19df051bab47ff5a9",
+   "savedAt": "2026-12-28T14:40:43Z",
+   "by": "mismo-systems[bot]",
+   "how": "published from the test copy"
   }
  ],
  "history": [
@@ -1843,6 +1850,13 @@
    "action": "publish",
    "version": "20261227-1047",
    "replaced": "20261219-1642"
+  },
+  {
+   "at": "2026-12-28T14:40:43Z",
+   "by": "mismo-systems[bot]",
+   "action": "publish",
+   "version": "20261228-1440",
+   "replaced": "20261227-1047"
   }
  ]
 }

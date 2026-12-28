@@ -10173,6 +10173,10 @@ async function deskSync(){if(!window.ResourcesSession||!ResourcesSession.token||
   if(db&&canWrite&&JSON.stringify({todo:(T.data||{}).todo,done:(T.data||{}).done,pip:(T.data||{}).pip,invPaid:(T.data||{}).invPaid})!==JSON.stringify({todo:now.todo,done:now.done,pip:now.pip,invPaid:now.invPaid})){
     const r=await fetch(DESK_R+"todos",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({content:Object.assign({asOf:TODAY,writtenAt:new Date().toISOString(),writtenBy:myName()||""},now),sha:T.sha||undefined})});
     if(!r.ok&&r.status!==409)console.error("desk todos",r.status);}
+  /* the list is the same: note once a day that it was checked. writtenAt stays, because the Membership Desk reads it as the time the list was made */
+  else if(db&&canWrite&&(T.data||{}).todo&&String(T.data.checkedAt||T.data.writtenAt||"").slice(0,10)<new Date().toISOString().slice(0,10)){
+    const r=await fetch(DESK_R+"todos",{method:"PUT",headers:Object.assign({"Content-Type":"application/json"},H),body:JSON.stringify({content:Object.assign({},T.data,{checkedAt:new Date().toISOString()}),sha:T.sha||undefined})});
+    if(!r.ok&&r.status!==409)console.error("desk todos checked",r.status);}
   let S={},Dn={};try{S=(await get("square")).data||{};}catch(e){}try{Dn=(await get("done")).data||{};}catch(e){}
   const done=new Set(((Dn.items)||[]).filter(x=>!x.undone).map(x=>x.id)),id=(p,x)=>x.id||p+"-"+(x.cid||deskSlug(x.name));
   const n=(S.pending||[]).filter(x=>!done.has(id("sq",x))).length+now.todo.members.filter(x=>!done.has(id("m",x))).length+now.todo.iif.filter(x=>!done.has(id("iif",x))).length+(now.todo.free||[]).filter(x=>!done.has(id("free",x))).length;
@@ -12667,12 +12671,15 @@ const HL_FEEDS=[
   {key:"aptify",name:"Aptify Upload",what:"The daily Aptify pull: members, orders, levels, terms",every:"Weekdays",late:4,bad:7,at:()=>typeof APT!=="undefined"&&APT?APT.uploadedAt:""},
   {key:"money",name:"MISMO Money Payments",what:"Payments MISMO Money matches to companies",every:"Daily",late:3,bad:6,at:()=>typeof MMF!=="undefined"&&MMF?MMF.writtenAt:""},
   {key:"square",name:"Square Specials",what:"Square payments and set-ups from MISMO Money",every:"When a Square payment or set-up changes",info:true,mustRead:true,doc:"membership-desk/square",side:"square",f:"writtenAt"},/* gray, never late: MISMO Money rewrites it only when something changes; still red if it can't be read (CN-032, Jonna, Nov 25, 2026) */
-  {key:"desk",name:"Membership Desk To-Dos",what:"What the membership team sees on their desk",every:"Daily",late:3,bad:6,doc:"membership-desk/todos",side:"todos",f:"writtenAt"},
+  {key:"desk",name:"Membership Desk To-Dos",what:"What the membership team sees on their desk",every:"Daily",late:3,bad:6,wk:true,beat:true,doc:"membership-desk/todos",side:"todos",f:"writtenAt"},/* late counts weekdays; the list is rewritten only when it changes, so checkedAt (once a day) says it was looked at and is still current (Dec 28, 2026) */
   /* Kelly's Tracker Upload is off System Health: the Smartsheet tracker is retired (Nov 24, 2026), so the row could only read late and sent false alerts (Jonna, Nov 28, 2026) */ {key:"mmnew",name:"MISMO Matters New Members",what:"New members handed to MISMO Media",every:"When members join",info:true,doc:"member-360/mm-newmembers",f:"savedAt"},
   {key:"champ",name:"Website Champion Logos",what:"The public feed the website reads",every:"When champions change",info:true,doc:"member-360/champions",f:"savedAt"},
   {key:"apps",name:"Membership Applications",what:"Applications from the website form",every:"When one comes in",info:true,doc:"member-360/applications",f:"savedAt"},
   {key:"mailin",name:"360@ Mailbox",what:"Emails forwarded or copied to 360@mismo.org",every:"When one comes in",info:true,doc:"member-360/mailin",f:"savedAt"}];
-function hlLevel(f,iso){if(!iso)return f.info&&!f.mustRead?"info":"bad";const a=hlAge(iso);if(f.info)return "info";return a>f.bad?"bad":a>f.late?"warn":"ok";}
+/* days since iso, leaving out Saturdays and Sundays (Mountain Time), so a weekend with nobody in the page isn't late */
+function hlWeekdays(iso){let t=Date.parse(iso||"");if(isNaN(t))return Infinity;const off=7*36e5,end=Date.now()-off;t-=off;let ms=0;
+  while(t<end){const next=Math.min(end,(Math.floor(t/864e5)+1)*864e5),dw=new Date(t).getUTCDay();if(dw!==0&&dw!==6)ms+=next-t;t=next;}return ms/864e5;}
+function hlLevel(f,iso){if(!iso)return f.info&&!f.mustRead?"info":"bad";const a=f.wk?hlWeekdays(iso):hlAge(iso);if(f.info)return "info";return a>f.bad?"bad":a>f.late?"warn":"ok";}
 /* CN-140: the Email Flow row's own fresh read of the outbox and the sent list (never the page's kept copy), and its
    Mountain Time clock. A failed or odd answer throws, so the row shows "Couldn't load" instead of judging. */
 async function hlMailRead(n){const r=await fetch(M360_R+"/data/"+n,{headers:{Authorization:"Bearer "+m3tok()},cache:"no-store"});
@@ -12690,13 +12697,13 @@ function hlWhenMT(iso){const t=Date.parse(iso||"");if(isNaN(t))return "Never";co
   const ago=a<2?"just now":a<60?Math.round(a)+" min ago":a<1440?Math.round(a/60)+" hr ago":Math.round(a/1440)+" day"+(Math.round(a/1440)===1?"":"s")+" ago";return day+", "+tm+" · "+ago;}
 async function hlCheck(){if(HL.busy)return HL.rows;HL.busy=true;try{
   const rows=[];
-  for(const f of HL_FEEDS){let iso="",no=false;try{if(f.side){const x=await m3side(f.side);if(x&&x.no)no=true;else{const d=(x&&x.d)||{};iso=d[f.f]||d.savedAt||"";}}
-      else if(f.doc){const d=await hlGet(f.doc);iso=d[f.f]||d.savedAt||"";}else iso=f.at()||"";}catch(e){iso="";}
+  for(const f of HL_FEEDS){let iso="",no=false;try{if(f.side){const x=await m3side(f.side);if(x&&x.no)no=true;else{const d=(x&&x.d)||{};iso=d[f.f]||d.savedAt||"";if(f.beat&&String(d.checkedAt||"")>String(iso))iso=d.checkedAt;}}
+      else if(f.doc){const d=await hlGet(f.doc);iso=d[f.f]||d.savedAt||"";if(f.beat&&String(d.checkedAt||"")>String(iso))iso=d.checkedAt;}else iso=f.at()||"";}catch(e){iso="";}
     /* CN-379: this sign-in can't read it (no Membership Desk access and no desk-member-360 key yet): not a problem, gray */
     if(no){rows.push({grp:"feeds",key:"feed-"+f.key,name:f.name,what:f.what,when:"",every:f.every,level:"info",note:M3SIDE_NO});continue;}
     const lv=f.doc||iso?hlLevel(f,iso):"warn";
     rows.push({grp:"feeds",key:"feed-"+f.key,name:f.name,what:f.what,when:iso,every:f.every,level:lv,
-      note:lv==="bad"?(iso?"Hasn't updated in "+Math.floor(hlAge(iso))+" days":"Couldn't be read"):lv==="warn"?(iso?"Running late":"Not loaded yet"):lv==="ok"?"On time":""});}
+      note:lv==="bad"?(iso?"Hasn't updated in "+Math.floor(f.wk?hlWeekdays(iso):hlAge(iso))+(f.wk?" weekdays":" days"):"Couldn't be read"):lv==="warn"?(iso?"Running late":"Not loaded yet"):lv==="ok"?"On time":""});}
   /* email: anything queued and not picked up, failures, and the Wednesday IIF email */
   const OB=typeof OUTBOX!=="undefined"?OUTBOX||{}:{},MD=typeof MAILED!=="undefined"?MAILED||{}:{};
   /* Email Flow (CN-140, approved by Jonna, Dec 1, 2026): on Dec 1 this row judged a stale copy of outbox-sent and called a
