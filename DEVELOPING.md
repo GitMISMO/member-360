@@ -394,7 +394,7 @@ fails (stuck emails fail the Daily Health Check); the watcher finds failed runs 
 | Aptify Daily Email | The weekday workbook (6 AM Eastern) arrived, passed its check and was loaded; yellow when it is over 4 days old, or due and not yet loaded |
 | MISMO Money Payments | Payments MISMO Money matches to companies |
 | Square Specials | Square payments and set-ups from MISMO Money (read through `desk-member-360/file/data/member-360/square.json`, else `membership-desk/square`; CN-379). Gray: MISMO Money rewrites it only when a Square payment or set-up changes, so a quiet week is normal and it never shows late or alerts; red only if it can't be read (`mustRead` in `HL_FEEDS`). MISMO Money stopping is caught by MISMO Money Payments (CN-032, Nov 25, 2026) |
-| Membership Desk To-Dos | What the membership team sees on their desk (read through `desk-member-360/file/data/member-360/todos.json`, else `membership-desk/todos`; CN-379) |
+| Membership Desk To-Dos | What the membership team sees on their desk (read through `desk-member-360/file/data/member-360/todos.json`, else `membership-desk/todos`; CN-379). Member 360 rewrites the list only when it changes, so once a day it also notes `checkedAt` on an unchanged list (`writtenAt` stays: the Membership Desk reads it). Late after 3 weekdays, red after 6; weekends don't count (Dec 28, 2026) |
 | MISMO Matters New Members | New members handed to MISMO Media |
 | Website Champion Logos | The public champions feed the website reads |
 | Team HQ Industry Events | Contacts from Team HQ's industry events: when they were last read, yellow if they couldn't be read, gray "Not available with this sign-in" when the sign-in has no access (CN-379) |
