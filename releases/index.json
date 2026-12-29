@@ -1,5 +1,5 @@
 {
- "live": "20261228-1440",
+ "live": "20261229-1625",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -931,6 +931,13 @@
    "savedAt": "2026-12-28T14:40:43Z",
    "by": "mismo-systems[bot]",
    "how": "published from the test copy"
+  },
+  {
+   "version": "20261229-1625",
+   "sha256": "3aa81aa63be7af9ec7fa78cd1df6d994f674cc98569dc0e8a25d4d7f56b1e256",
+   "savedAt": "2026-12-29T16:25:21Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Forwarded email rules: notices, threads, contacts anywhere in the email"
   }
  ],
  "history": [
@@ -1857,6 +1864,13 @@
    "action": "publish",
    "version": "20261228-1440",
    "replaced": "20261227-1047"
+  },
+  {
+   "at": "2026-12-29T16:25:21Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261229-1625",
+   "replaced": "20261228-1440"
   }
  ]
 }
