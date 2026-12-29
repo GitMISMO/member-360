@@ -9,6 +9,7 @@ One line per change people would notice. Newest first.
 
 ## 2026-12-29
 
+- Forwarded emails: a teammate's status update with a line per company (Kelly's renewal status notes) is logged line by line, each line on its company. A reply only follows its thread when it shares an outside person with it, and a contact anywhere in an email, the forwarded part included, places it on that company.
 - Forwarded emails: Member 360's own notices copied to 360@ are set aside, a reply goes to every company its thread was already logged on, and an email with people from two to four companies on it is logged on each (19 were waiting for a pick, Jonna, Dec 29, 2026).
 
 ## 2026-12-28
