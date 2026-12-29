@@ -7,6 +7,10 @@ One line per change people would notice. Newest first.
 - Every change goes to the test copy first: https://resources.mismo.org/member-360/test/ (`test/index.html`). The test copy reads the real data but saves nothing and sends no email.
 - Page Checks runs on every save. Jonna makes the test copy live with Actions > Publish a Version, which runs the same checks first, keeps every version in `releases/` and can roll back to any of them. Nobody uploads `index.html` by hand. Full guide: DEVELOPING.md.
 
+## 2026-12-29
+
+- Forwarded emails: Member 360's own notices copied to 360@ are set aside, a reply goes to every company its thread was already logged on, and an email with people from two to four companies on it is logged on each (19 were waiting for a pick, Jonna, Dec 29, 2026).
+
 ## 2026-12-28
 
 - System Health: Membership Desk To-Dos no longer shows late just because the list hasn't changed or a weekend passed.
