@@ -1,5 +1,5 @@
 {
- "live": "20261229-1703",
+ "live": "20261229-1737",
  "versions": [
   {
    "version": "20261108-2359-before",
@@ -945,6 +945,13 @@
    "savedAt": "2026-12-29T17:03:06Z",
    "by": "jycritchley",
    "how": "published from the test copy: Thread rule needs an outside person in common"
+  },
+  {
+   "version": "20261229-1737",
+   "sha256": "7749c09b1620b196a688f1ffe89e38ee8d494ba49d751d27e7bcf2599b0ed08b",
+   "savedAt": "2026-12-29T17:37:30Z",
+   "by": "jycritchley",
+   "how": "published from the test copy: Status update lines logged per company"
   }
  ],
  "history": [
@@ -1885,6 +1892,13 @@
    "action": "publish",
    "version": "20261229-1703",
    "replaced": "20261229-1625"
+  },
+  {
+   "at": "2026-12-29T17:37:30Z",
+   "by": "jycritchley",
+   "action": "publish",
+   "version": "20261229-1737",
+   "replaced": "20261229-1703"
   }
  ]
 }
